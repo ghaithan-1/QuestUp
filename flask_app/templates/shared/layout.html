@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>QuestUp</title>
+        <link rel="stylesheet" href="../static/main/css/header.css">
+        <link rel="stylesheet" href="../static/main/css/navbar.css">
+        <link rel="stylesheet" href="../static/main/css/main.css">
+        <link rel="stylesheet" href="../static/main/css/footer.css">
+    </head>
+    <header>
+    </header>
+    <nav>
+        <a href="/home">Home</a>
+        <a href="/login">Login</a>
+        <a href="/register">Register</a>
+        <a href="/profile">Profile</a>
+        <a href="/logout">Logout</a>
+        <a href="/groups">Groups</a>
+    </nav>
+    <main>
+        {% block maincontent %}{% endblock %}
+    </main>
+    <footer>
+    </footer>
+</html>

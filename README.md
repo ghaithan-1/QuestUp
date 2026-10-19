@@ -8,4 +8,4 @@ REQUIREMENTS:
 flask:  "pip install Flask"
 Docker Desktop
 
-run with "docker-compose -f .\docker-compose.yml -p questup-container up
+run with "docker-compose -f .\docker-compose.yml -p questup-container up"
