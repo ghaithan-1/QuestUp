@@ -17,8 +17,8 @@ within 2 seconds, at least 20 group members, and statistics updated after user a
 
 - Difficulty base points: low 10, medium 20, high 30 (from Phase I).
 - Priority bonus: low 0, medium 5, high 10 (proposed).
-- Rank minimums: Beginner 0, Apprentice 100, Adventurer 300, Achiever 600,
-  Expert 1000, Master 1750, Legend 3000 (proposed).
+- Rank minimums: Beginner 0, Apprentice 100, Achiever 600,
+  Expert 1000, Master 1750, Legend 3000
 - Parent goals award no additional points; subtasks award points once (proposed).
 - A daily streak qualifies when all tasks scheduled for that date are completed,
   with at least one task scheduled that day (proposed; timezone and overdue policy TBD).
