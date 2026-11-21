@@ -1,8 +1,34 @@
-README.md
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Git metadata
+.git/
+.gitignore
+
+# Python caches
+__pycache__/
 *.pyc
-*.pyo
-*.pyd
-__pycache__
-.pytest_cache
-Dockerfile-dev
-venv
+
+# Environment variables
+.env
+.env.*
+
+# Local database
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Test artifacts
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
