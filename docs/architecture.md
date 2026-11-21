@@ -1,0 +1,24 @@
+# QuestUp architecture
+
+One Flask application renders Jinja2 HTML templates and serves static CSS.
+Flask route blueprints handle HTTP requests; application services (added on upcoming days)
+implement scoring, recurrence, groups, rankings, and streaks; SQLAlchemy models persist
+entities to SQLite. Migrations track schema evolution. `create_app` makes isolated
+test instances possible. `tests/` uses a temporary SQLite database per test fixture.
+
+## Data model
+
+- User owns zero or more Tasks.
+- Task may have a parent Task for a long-term goal.
+- TaskCompletion records an immutable awarded-point snapshot per task.
+- Group has a creator, many GroupMember records, and GroupInvitation records.
+- Badge achievements attach through UserBadge.
+
+## Security and correctness decisions
+
+- Never store plaintext passwords; Werkzeug hashes passwords.
+- The development-only secret is not suitable for deployment; use `.env`.
+- Access-control checks must be implemented when routes become functional.
+- Completing a task must atomically create a completion and update task state.
+- Unique constraints prevent repeated points on the same task and duplicate group membership.
+- Group leaderboards must aggregate points and never expose private task details.

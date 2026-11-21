@@ -1,0 +1,1 @@
+"""QuestUp route blueprints."""
