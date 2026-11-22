@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="QuestUp: turn daily goals into meaningful progress.">
+  <title>{% block title %}QuestUp{% endblock %} · QuestUp</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('pages.index') }}"><span class="brand-mark">✦</span> QuestUp<span class="brand-dot">.</span></a>
+    <nav aria-label="Main navigation">
+      <a href="{{ url_for('pages.dashboard') }}">Dashboard</a>
+      <a href="{{ url_for('pages.tasks') }}">Tasks</a>
+      <a href="{{ url_for('pages.progress') }}">Progress</a>
+      <a href="{{ url_for('pages.groups') }}">Groups</a>
+    </nav>
+    <a class="btn btn-small btn-outline" href="{{ url_for('auth.login') }}">Log in</a>
+  </header>
+  <main class="container">{% block content %}{% endblock %}</main>
+  <footer class="footer">QuestUp · CIS 553 Software Engineering · Foundation preview</footer>
+</body>
+</html>

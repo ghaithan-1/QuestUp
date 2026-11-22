@@ -1,13 +1,18 @@
-version: '3.8'
 services:
-  flask-app:
-    container_name: questup-container_flask-app
+  questup:
     build:
-        context: .
-        dockerfile: Dockerfile-dev
-    stdin_open: true
-    tty: true
+      context: .
+      dockerfile: Dockerfile-dev
+
+    container_name: questup-app
+
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
+
+    env_file:
+      - .env
+
     volumes:
-      - .:/app
+      - ./instance:/app/instance
+
+    restart: unless-stopped

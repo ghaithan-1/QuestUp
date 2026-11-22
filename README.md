@@ -1,11 +1,175 @@
-QuestUp
 
-A web application for goal management and driving motivation
+# QuestUp
 
+QuestUp is a gamified task and goal management web application developed for CIS 553 — Software Engineering at the University of Michigan-Dearborn.
 
+## Team Members
 
-REQUIREMENTS:
-flask:  "pip install Flask"
-Docker Desktop
+- Anthony Ghaith
+- Abhinav Suresh
 
-run with "docker-compose -f .\docker-compose.yml -p questup-container up"
+## Project Overview
+
+QuestUp helps users organize tasks, track goals, and stay motivated through difficulty-based points, rankings, streaks, achievements, and private group leaderboards.
+
+## Technology Stack
+
+- Backend: Python, Flask
+- Frontend: HTML, CSS, JavaScript, Jinja2
+- Database: SQLite, SQLAlchemy
+- Database Migrations: Flask-Migrate
+- Authentication: Flask-Login
+- Testing: pytest, pytest-cov
+- Static Analysis: Ruff, Bandit
+- Containerization: Docker, Docker Compose
+- CI/CD: GitHub Actions
+
+## Current Development Status
+
+The project foundation is implemented.
+
+Completed:
+- Flask application architecture
+- SQLite database models and migrations
+- Basic frontend templates and styling
+- Health-check endpoint
+- Foundation automated tests
+- Static-analysis configuration
+- Docker application container
+- GitHub Actions CI configuration
+
+In progress:
+- User registration and login
+- Task management
+- Scoring and ranking
+- Recurring tasks and long-term goals
+- Streaks and achievements
+- Private groups and invitations
+- Leaderboards and dashboard statistics
+
+The current frontend includes placeholders for functionality that has not yet been implemented.
+
+## Local Development Setup
+
+Requirements:
+- Python 3.11 or later
+- Git
+
+Create and activate a virtual environment:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+python -m pip install -r requirements-dev.txt
+```
+
+Create environment configuration:
+
+```bash
+cp .env.example .env
+```
+
+Generate a secret key using:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Replace the placeholder SECRET_KEY value in `.env` with your generated secret.
+
+Initialize the database:
+
+```bash
+flask --app run.py db upgrade
+```
+
+Run the application:
+
+```bash
+flask --app run.py run --debug
+```
+
+Open:
+
+http://127.0.0.1:5000
+
+## Docker Setup
+
+Requirements:
+- Docker Desktop
+- Docker Compose
+
+Create `.env` as described in the local setup instructions.
+
+Build the container:
+
+```bash
+docker compose build
+```
+
+Start QuestUp:
+
+```bash
+docker compose up -d
+```
+
+Apply database migrations:
+
+```bash
+docker compose exec questup flask --app run.py db upgrade
+```
+
+Open:
+
+http://127.0.0.1:8080
+
+Stop the container:
+
+```bash
+docker compose down
+```
+
+## Automated Testing
+
+Run:
+
+```bash
+python -m pytest -v
+```
+
+Generate coverage results:
+
+```bash
+python -m pytest --cov=app --cov-report=term-missing --cov-report=xml
+```
+
+## Static Analysis
+
+Run:
+
+```bash
+ruff check .
+ruff format --check .
+bandit -r app -ll
+```
+
+## Continuous Integration
+
+GitHub Actions runs automated tests and static-analysis checks on pull requests and pushes to the main branch.
+
+See `.github/workflows/ci.yml`.
+
+## Documentation
+
+Additional project documentation is available in the `docs/` directory.
+
+## Scope Changes
+
+Real email verification has been deferred for the initial implementation.
+
+The application will still support secure account registration and login.

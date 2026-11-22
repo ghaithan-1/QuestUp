@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Make progress feel rewarding{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="eyebrow">YOUR GOALS. YOUR NEXT LEVEL.</div>
+  <h1>Small quests.<br><span class="gradient-text">Big momentum.</span></h1>
+  <p>Turn the things you need to do into progress you can actually see. Build streaks, level up, and move forward together.</p>
+  <div class="actions"><a class="btn" href="{{ url_for('auth.register') }}">Get started →</a><a class="btn btn-outline" href="{{ url_for('pages.dashboard') }}">Explore the preview</a></div>
+</section>
+<section class="features"><article class="panel"><div class="feature-icon">✓</div><h3>Track your quests</h3><p>Prioritize tasks and celebrate every win.</p></article><article class="panel"><div class="feature-icon">↗</div><h3>Level up</h3><p>Earn XP, build streaks, and unlock milestones.</p></article><article class="panel"><div class="feature-icon">♛</div><h3>Grow together</h3><p>Compete with friends in private groups.</p></article></section>
+{% endblock %}
