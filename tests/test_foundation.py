@@ -27,6 +27,7 @@ def test_protected_pages_load_when_logged_in(client, task_user):
     for path in ("/dashboard", "/tasks", "/progress", "/groups"):
         assert client.get(path).status_code == 200
 
+
 def test_unknown_route_returns_404(client):
     assert client.get("/not-a-route").status_code == 404
 
@@ -130,9 +131,10 @@ def test_invalid_task_is_not_saved(client, task_user, overrides):
     response = client.post("/create_task", data=data)
     assert response.status_code == 400
     assert b'role="alert"' in response.data
-    assert db.session.execute(
-        db.select(Task).where(Task.user_id == task_user.id)
-    ).scalars().all() == []
+    assert (
+        db.session.execute(db.select(Task).where(Task.user_id == task_user.id)).scalars().all()
+        == []
+    )
 
 
 def test_task_creation_requires_login(client):

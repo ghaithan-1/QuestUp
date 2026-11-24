@@ -17,6 +17,7 @@ def login():
 def register():
     return render_template("auth/register.html")
 
+
 @bp.post("/register")
 def create_user():
     username = request.form.get("username")
@@ -38,6 +39,7 @@ def create_user():
 
     return redirect(url_for("auth.login"))
 
+
 @bp.post("/login")
 def authenticate_user():
     email = request.form.get("email")
@@ -51,10 +53,11 @@ def authenticate_user():
         return render_template("auth/login.html", error="Invalid email")
     if not user.check_password(password):
         return render_template("auth/login.html", error="Invalid password.")
-    
+
     login_user(user)
 
     return redirect(url_for("pages.dashboard"))
+
 
 @bp.get("/logout")
 def logout():

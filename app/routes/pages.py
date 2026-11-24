@@ -21,11 +21,15 @@ def dashboard():
 @bp.get("/tasks")
 @login_required
 def tasks():
-    user_tasks = db.session.execute(
-        db.select(Task)
-        .where(Task.user_id == current_user.id)
-        .order_by(Task.created_at.desc(), Task.id.desc())
-    ).scalars().all()
+    user_tasks = (
+        db.session.execute(
+            db.select(Task)
+            .where(Task.user_id == current_user.id)
+            .order_by(Task.created_at.desc(), Task.id.desc())
+        )
+        .scalars()
+        .all()
+    )
     return render_template("tasks.html", user=current_user, tasks=user_tasks)
 
 
@@ -39,6 +43,7 @@ def progress():
 @login_required
 def groups():
     return render_template("groups.html", user=current_user)
+
 
 @bp.get("/task_creation")
 @login_required
