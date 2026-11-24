@@ -9,6 +9,7 @@
     <h2>Create your quest</h2>
   </div>
   <form class="task-form" method="post" action="{{ url_for('tasks.create_task') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% if error %}<p role="alert">{{ error }}</p>{% endif %}
     <label for="title">Title</label>
     <input type="text" id="title" name="title" maxlength="160" value="{{ request.form.get('title', '') }}" required>
@@ -26,6 +27,14 @@
       <option value="medium" {% if request.form.get('difficulty') == 'medium' %}selected{% endif %}>Medium</option>
       <option value="high" {% if request.form.get('difficulty') == 'high' %}selected{% endif %}>Hard</option>
     </select>
+    <label for="deadline">Deadline (optional)</label>
+
+    <input
+        type="date"
+        id="deadline"
+        name="deadline"
+        value="{{ request.form.get('deadline', '') }}"
+    >
     <button type="submit" class="btn">Create Quest</button>
   </form>
 </section>

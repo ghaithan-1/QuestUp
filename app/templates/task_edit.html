@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Task{% endblock %}
+
+{% block content %}
+
+<div class="eyebrow">MAKE IT BETTER</div>
+
+<h1>Edit your <span class="gradient-text">quest</span></h1>
+
+<p class="subheading">
+    Update the details of your task.
+</p>
+
+<section class="panel wide">
+
+    <h2>Edit task</h2>
+
+    {% if error %}
+        <p role="alert" class="error">{{ error }}</p>
+    {% endif %}
+
+    <form
+        class="task-form"
+        method="post"
+        action="{{ url_for('tasks.edit_task', task_id=task.id) }}"
+    >
+
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="{{ csrf_token() }}"
+        >
+
+        <label for="title">Title</label>
+
+        <input
+            id="title"
+            name="title"
+            type="text"
+            maxlength="160"
+            value="{{ request.form.get('title', task.title) }}"
+            required
+        >
+
+        <label for="description">Description</label>
+
+        <textarea
+            id="description"
+            name="description"
+            required
+        >{{ request.form.get('description', task.description) }}</textarea>
+
+        <label for="priority">Priority</label>
+
+        <select id="priority" name="priority">
+
+            {% set selected_priority = request.form.get('priority', task.priority) %}
+
+            <option value="low" {% if selected_priority == 'low' %}selected{% endif %}>Low</option>
+            <option value="medium" {% if selected_priority == 'medium' %}selected{% endif %}>Medium</option>
+            <option value="high" {% if selected_priority == 'high' %}selected{% endif %}>High</option>
+
+        </select>
+
+        <label for="difficulty">Difficulty</label>
+
+        <select id="difficulty" name="difficulty">
+
+            {% set selected_difficulty = request.form.get('difficulty', task.difficulty) %}
+
+            <option value="low" {% if selected_difficulty == 'low' %}selected{% endif %}>Easy</option>
+            <option value="medium" {% if selected_difficulty == 'medium' %}selected{% endif %}>Medium</option>
+            <option value="high" {% if selected_difficulty == 'high' %}selected{% endif %}>Hard</option>
+
+        </select>
+        <label for="deadline">Deadline (optional)</label>
+
+        <input
+            type="date"
+            id="deadline"
+            name="deadline"
+            value="{{ request.form.get('deadline', task.deadline.date().isoformat() if task.deadline else '') }}"
+        >
+
+        <button type="submit" class="btn">
+            Save changes
+        </button>
+
+        <a href="{{ url_for('pages.tasks') }}" class="btn btn-outline">
+            Cancel
+        </a>
+
+    </form>
+
+</section>
+
+{% endblock %}
