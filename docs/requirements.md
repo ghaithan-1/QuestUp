@@ -23,7 +23,7 @@ within 2 seconds, at least 20 group members, and statistics updated after user a
 - A daily streak qualifies when all tasks scheduled for that date are completed,
   with at least one task scheduled that day (proposed; timezone and overdue policy TBD).
 - Daily and weekly totals use the completion timestamp, not task creation date.
-- An individual task is completed only once; recurrence creates a new occurrence.
+- A one-time task is completed only once; recurring tasks have one completion per scheduled date.
 - A member may join a private group via code or an in-app invitation.
 - Email verification is deferred by explicit project decision (scope change).
 

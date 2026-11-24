@@ -1,24 +1,14 @@
-from datetime import date, datetime, time
+from datetime import datetime, time
 
-from flask import Blueprint, abort, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
-from app.models import Task
+from app.models import Task, TaskCompletion
+from app.scheduling import WEEKDAYS, is_recurring_today, parse_date
 
 bp = Blueprint("tasks", __name__)
-
-WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
-
-
-def parse_date(value, error):
-    try:
-        parsed_date = date.fromisoformat(value)
-        if parsed_date.isoformat() != value:
-            raise ValueError
-    except ValueError:
-        raise ValueError(error) from None
-    return parsed_date
 
 
 def read_schedule(form):
@@ -98,6 +88,71 @@ def create_task():
     db.session.add(task)
     db.session.commit()
     return redirect(url_for("pages.tasks"))
+
+
+@bp.post("/complete_task/<int:task_id>")
+@login_required
+def complete_task(task_id):
+    task = Task.query.filter_by(id=task_id, user_id=current_user.id).first_or_404()
+    try:
+        today = parse_date(request.form.get("date", ""), "Invalid local date.")
+    except ValueError as error:
+        abort(400, description=str(error))
+
+    dashboard = url_for("pages.dashboard", date=today.isoformat())
+    if task.status != "pending":
+        return redirect(dashboard, code=303)
+
+    recurring = task.recurrence != "none"
+    if recurring:
+        if not is_recurring_today(task, today):
+            abort(400, description="This recurring task is not scheduled for that date.")
+    elif task.deadline is None or task.deadline.date() != today:
+        abort(400, description="This task is not due on that date.")
+
+    if not recurring:
+        result = db.session.execute(
+            db.update(Task)
+            .where(Task.id == task.id, Task.user_id == current_user.id, Task.status == "pending")
+            .values(status="completed")
+        )
+        if result.rowcount == 0:
+            db.session.rollback()
+            return redirect(dashboard, code=303)
+
+    db.session.add(
+        TaskCompletion(
+            task_id=task.id,
+            user_id=current_user.id,
+            occurrence_date=today if recurring else None,
+            points_awarded=0,
+        )
+    )
+    try:
+        db.session.commit()
+    except IntegrityError as error:
+        db.session.rollback()
+        sqlite_duplicate = (
+            getattr(error.orig, "sqlite_errorname", None) == "SQLITE_CONSTRAINT_UNIQUE"
+            and str(error.orig)
+            == "UNIQUE constraint failed: task_completions.task_id, task_completions.occurrence_date"
+        )
+        constraint = getattr(getattr(error.orig, "diag", None), "constraint_name", None)
+        if (
+            not recurring
+            or not (sqlite_duplicate or constraint == "uq_task_completion_occurrence")
+            or not db.session.execute(
+                db.select(TaskCompletion.id).where(
+                    TaskCompletion.task_id == task_id,
+                    TaskCompletion.user_id == current_user.id,
+                    TaskCompletion.occurrence_date == today,
+                )
+            ).first()
+        ):
+            raise
+        return redirect(dashboard, code=303)
+    flash("Quest completed.")
+    return redirect(dashboard, code=303)
 
 
 @bp.route("/modify_task", methods=["GET", "POST"])

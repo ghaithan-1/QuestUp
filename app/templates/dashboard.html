@@ -8,6 +8,7 @@
     <div class="section-heading"><h2>Today's quests</h2>
         <a href="{{ url_for('pages.tasks') }}">View tasks →</a>
     </div>
+    {% for message in get_flashed_messages() %}<p role="status">{{ message }}</p>{% endfor %}
     {% if today %}
     <h3>One-time tasks</h3>
     {% if one_time %}
@@ -15,7 +16,13 @@
         {% for task in one_time %}
         <article class="task-card">
             <div><div class="task-title">{{ task.title }}</div><div class="task-description">{{ task.description }}</div></div>
-            <a href="{{ url_for('tasks.modify_task', task_id=task.id) }}">Modify</a>
+            <div class="actions task-actions">
+                <a href="{{ url_for('tasks.modify_task', task_id=task.id) }}">Modify</a>
+                <form method="post" action="{{ url_for('tasks.complete_task', task_id=task.id) }}" data-complete-task>
+                    <input type="hidden" name="date" value="{{ today.isoformat() }}">
+                    <button class="btn btn-small" type="submit" aria-label="Complete {{ task.title }}">Complete</button>
+                </form>
+            </div>
         </article>
         {% endfor %}
     </div>
@@ -26,7 +33,13 @@
         {% for task in recurring %}
         <article class="task-card">
             <div><div class="task-title">{{ task.title }}</div><div class="task-description">{{ task.description }}</div></div>
-            <a href="{{ url_for('tasks.modify_task', task_id=task.id) }}">Modify</a>
+            <div class="actions task-actions">
+                <a href="{{ url_for('tasks.modify_task', task_id=task.id) }}">Modify</a>
+                <form method="post" action="{{ url_for('tasks.complete_task', task_id=task.id) }}" data-complete-task>
+                    <input type="hidden" name="date" value="{{ today.isoformat() }}">
+                    <button class="btn btn-small" type="submit" aria-label="Complete {{ task.title }}">Complete</button>
+                </form>
+            </div>
         </article>
         {% endfor %}
     </div>

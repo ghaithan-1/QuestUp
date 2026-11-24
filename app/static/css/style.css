@@ -674,6 +674,10 @@ p {
     background: #FCFBFF;
 }
 
+.task-actions {
+    margin-top: 0;
+}
+
 .task-title {
     color: var(--text);
     font-size: 15px;

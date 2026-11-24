@@ -12,7 +12,8 @@ the tasks page lists only tasks owned by the current user.
 
 - User owns zero or more Tasks.
 - Task may have a parent Task for a long-term goal.
-- TaskCompletion records an immutable awarded-point snapshot per task.
+- TaskCompletion records an immutable awarded-point snapshot per completion; recurring
+  tasks use the local occurrence date to distinguish completions.
 - Group has a creator, many GroupMember records, and GroupInvitation records.
 - Badge achievements attach through UserBadge.
 
@@ -21,6 +22,7 @@ the tasks page lists only tasks owned by the current user.
 - Never store plaintext passwords; Werkzeug hashes passwords.
 - The development-only secret is not suitable for deployment; use `.env`.
 - Access-control checks must be implemented when routes become functional.
-- Completing a task must atomically create a completion and update task state.
-- Unique constraints prevent repeated points on the same task and duplicate group membership.
+- Completing a one-time task atomically creates a completion and updates task state;
+  recurring tasks remain pending and record one completion per scheduled date.
+- Unique constraints prevent duplicate recurring occurrences and duplicate group membership.
 - Group leaderboards must aggregate points and never expose private task details.

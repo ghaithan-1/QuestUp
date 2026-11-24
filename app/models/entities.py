@@ -61,10 +61,13 @@ class Task(db.Model):
 
 class TaskCompletion(db.Model):
     __tablename__ = "task_completions"
-    __table_args__ = (UniqueConstraint("task_id", name="uq_completed_task_once"),)
+    __table_args__ = (
+        UniqueConstraint("task_id", "occurrence_date", name="uq_task_completion_occurrence"),
+    )
     id = db.Column(db.Integer, primary_key=True)
     task_id = db.Column(db.Integer, db.ForeignKey("tasks.id"), nullable=False, index=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    occurrence_date = db.Column(db.Date, nullable=True)
     points_awarded = db.Column(db.Integer, nullable=False)
     completed_at = db.Column(db.DateTime(timezone=True), default=utc_now, nullable=False)
 

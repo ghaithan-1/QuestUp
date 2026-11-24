@@ -49,12 +49,15 @@ In progress:
 
 The current frontend includes placeholders for functionality that has not yet been implemented.
 Tasks can save an optional due date or a recurrence (daily, weekly, monthly, or
-selected weekdays). Recurrence settings do not yet create new task occurrences.
+selected weekdays). Recurring tasks reuse the same task and record each completion.
 The dashboard uses the browser's local date to show incomplete one-time tasks due
 today and recurring tasks scheduled for today. Weekly and monthly tasks require a
 first occurrence; a monthly task due on a day missing from a month appears on that
 month's last day. Existing weekly and monthly tasks without a first occurrence
 must be edited to choose one.
+Completing a recurring task hides it until its next scheduled day; completing a
+one-time task marks it complete permanently. Completion does not yet award XP.
+The task archive lists completed one-time tasks.
 
 ## Local Development Setup
 

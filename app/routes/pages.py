@@ -1,29 +1,13 @@
-from calendar import monthrange
 from datetime import date
 
 from flask import Blueprint, abort, render_template, request
 from flask_login import current_user, login_required
 
 from app.extensions import db
-from app.models import Task
-from app.routes.tasks import WEEKDAYS
+from app.models import Task, TaskCompletion
+from app.scheduling import is_recurring_today
 
 bp = Blueprint("pages", __name__)
-
-
-def is_recurring_today(task, today):
-    if task.recurrence == "daily":
-        return True
-    if task.recurrence == "weekly" and task.recurrence_days:
-        return WEEKDAYS[today.weekday()] in task.recurrence_days.split(",")
-    if task.recurrence_start is None or today < task.recurrence_start:
-        return False
-    if task.recurrence == "weekly":
-        return today.weekday() == task.recurrence_start.weekday()
-    if task.recurrence == "monthly":
-        last_day = monthrange(today.year, today.month)[1]
-        return today.day == min(task.recurrence_start.day, last_day)
-    return False
 
 
 @bp.get("/")
@@ -59,7 +43,16 @@ def dashboard():
         for task in tasks
         if task.recurrence == "none" and task.deadline and task.deadline.date() == today
     ]
-    recurring = [task for task in tasks if is_recurring_today(task, today)]
+    completed_ids = set(
+        db.session.execute(
+            db.select(TaskCompletion.task_id).where(
+                TaskCompletion.user_id == current_user.id, TaskCompletion.occurrence_date == today
+            )
+        ).scalars()
+    )
+    recurring = [
+        task for task in tasks if task.id not in completed_ids and is_recurring_today(task, today)
+    ]
     missing_start = [
         task
         for task in tasks
@@ -90,6 +83,30 @@ def tasks():
         .all()
     )
     return render_template("tasks.html", user=current_user, tasks=user_tasks)
+
+
+@bp.get("/task_archive")
+@login_required
+def task_archive():
+    completed_at = (
+        db.select(db.func.max(TaskCompletion.completed_at))
+        .where(
+            TaskCompletion.task_id == Task.id,
+            TaskCompletion.user_id == current_user.id,
+            TaskCompletion.occurrence_date.is_(None),
+        )
+        .scalar_subquery()
+    )
+    completed_tasks = db.session.execute(
+        db.select(Task, completed_at.label("completed_at"))
+        .where(
+            Task.user_id == current_user.id,
+            Task.status == "completed",
+            Task.recurrence == "none",
+        )
+        .order_by(completed_at.desc(), Task.id.desc())
+    ).all()
+    return render_template("task_archive.html", tasks=completed_tasks)
 
 
 @bp.get("/progress")

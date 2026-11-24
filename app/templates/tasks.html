@@ -4,7 +4,10 @@
 <div class="eyebrow">MAKE IT HAPPEN</div><h1>Your <span class="gradient-text">quests</span></h1><p class="subheading">Organize what matters, one goal at a time.</p>
 <section class="panel wide">
     <div class="section-heading"><h2>Task manager</h2>
-        <a href="{{ url_for('pages.task_creation') }}" class="btn btn-small" title="Create a new task">+ New task</a>
+        <div class="actions task-actions">
+            <a href="{{ url_for('pages.task_archive') }}" class="btn btn-small btn-outline">Task archive</a>
+            <a href="{{ url_for('pages.task_creation') }}" class="btn btn-small" title="Create a new task">+ New task</a>
+        </div>
     </div>
     {% if tasks %}
     <div class="task-list">
@@ -13,6 +16,7 @@
             <div>
                 <div class="task-title">{{ task.title }}</div>
                 <div class="task-description">{{ task.description }}</div>
+                {% if task.status == 'completed' %}<div class="task-description">Completed</div>{% endif %}
                 <div class="task-description">Difficulty: {{ {'low': 'Easy', 'medium': 'Medium', 'high': 'Hard'}[task.difficulty] }}</div>
                 <a href="{{ url_for('tasks.modify_task', task_id=task.id) }}" class="btn btn-small" title="Modify this task">Modify</a>
             </div>
