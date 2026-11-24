@@ -14,6 +14,7 @@
                 <div class="task-title">{{ task.title }}</div>
                 <div class="task-description">{{ task.description }}</div>
                 <div class="task-description">Difficulty: {{ {'low': 'Easy', 'medium': 'Medium', 'high': 'Hard'}[task.difficulty] }}</div>
+                <a href="{{ url_for('tasks.modify_task', task_id=task.id) }}" class="btn btn-small" title="Modify this task">Modify</a>
             </div>
             <span class="priority-badge priority-{{ task.priority }}">{{ task.priority | capitalize }} priority</span>
         </article>

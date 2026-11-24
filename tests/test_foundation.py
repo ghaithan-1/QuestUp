@@ -141,3 +141,110 @@ def test_task_creation_requires_login(client):
     response = client.post("/create_task", data={"title": "Quest"})
     assert response.status_code == 302
     assert "/login" in response.headers["Location"]
+
+
+@pytest.fixture
+def editable_task(task_user):
+    task = Task(
+        user_id=task_user.id,
+        title="Original quest",
+        description="Original details",
+        priority="high",
+        difficulty="medium",
+    )
+    db.session.add(task)
+    db.session.commit()
+    return task
+
+
+def test_modify_task_from_list_and_save(client, editable_task):
+    task_id = editable_task.id
+    response = client.get("/tasks")
+    assert f'href="/modify_task?task_id={task_id}"'.encode() in response.data
+
+    response = client.get("/modify_task", query_string={"task_id": task_id})
+    assert response.status_code == 200
+    assert f'name="task_id" value="{task_id}"'.encode() in response.data
+    assert b'value="Original quest"' in response.data
+    assert b">Original details</textarea>" in response.data
+    assert b'value="high" selected' in response.data
+    assert b'value="medium" selected' in response.data
+
+    response = client.post(
+        "/modify_task",
+        data={
+            "task_id": task_id,
+            "title": "Updated quest",
+            "description": "Updated details",
+            "priority": "low",
+            "difficulty": "high",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"Updated quest" in response.data
+    task = db.session.get(Task, task_id)
+    assert (task.title, task.description, task.priority, task.difficulty) == (
+        "Updated quest",
+        "Updated details",
+        "low",
+        "high",
+    )
+
+
+def test_modify_task_validation_retains_fields_and_allows_retry(client, editable_task):
+    task_id = editable_task.id
+    data = {
+        "task_id": task_id,
+        "title": " ",
+        "description": "New details",
+        "priority": "medium",
+        "difficulty": "high",
+    }
+    response = client.post("/modify_task", data=data)
+    assert response.status_code == 400
+    assert b'role="alert"' in response.data
+    assert f'name="task_id" value="{task_id}"'.encode() in response.data
+    assert b">New details</textarea>" in response.data
+    assert b'value="medium" selected' in response.data
+    assert editable_task.title == "Original quest"
+
+    data["title"] = "Valid title"
+    assert client.post("/modify_task", data=data).status_code == 302
+    assert db.session.get(Task, task_id).title == "Valid title"
+
+
+def test_modify_task_rejects_invalid_priority(client, editable_task):
+    response = client.post(
+        "/modify_task",
+        data={
+            "task_id": editable_task.id,
+            "title": "Changed quest",
+            "description": "Changed details",
+            "priority": "invalid",
+            "difficulty": "high",
+        },
+    )
+    assert response.status_code == 400
+    assert b"Choose a valid priority and difficulty." in response.data
+    assert f'name="task_id" value="{editable_task.id}"'.encode() in response.data
+    assert editable_task.title == "Original quest"
+
+
+def test_modify_task_rejects_other_users_and_missing_tasks(client, task_user):
+    other_task = db.session.execute(
+        db.select(Task).where(Task.title == "Private task")
+    ).scalar_one()
+    for task_id in (other_task.id, 999999, "", "invalid"):
+        assert client.get("/modify_task", query_string={"task_id": task_id}).status_code == 404
+        assert client.post("/modify_task", data={"task_id": task_id}).status_code == 404
+    assert other_task.title == "Private task"
+
+
+def test_modify_task_requires_login(client):
+    for response in (
+        client.get("/modify_task", query_string={"task_id": 1}),
+        client.post("/modify_task", data={"task_id": 1}),
+    ):
+        assert response.status_code == 302
+        assert "/login" in response.headers["Location"]
