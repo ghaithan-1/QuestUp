@@ -11,6 +11,7 @@ def app(tmp_path):
             "TESTING": True,
             "SECRET_KEY": "isolated-test-secret",
             "SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'test.db'}",
+            "WTF_CSRF_ENABLED": False,
         }
     )
     with application.app_context():

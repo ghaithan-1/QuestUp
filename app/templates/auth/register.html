@@ -4,6 +4,7 @@
     <div class="eyebrow">JOIN THE ADVENTURE</div>
     <h1>Start your <span class="gradient-text">quest</span></h1>
     <form method="post" action="{{ url_for('auth.create_user') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {% if error %}
             <p class="error">{{ error }}</p>
         {% endif %}
