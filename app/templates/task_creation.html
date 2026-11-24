@@ -26,6 +26,7 @@
       <option value="medium" {% if request.form.get('difficulty') == 'medium' %}selected{% endif %}>Medium</option>
       <option value="high" {% if request.form.get('difficulty') == 'high' %}selected{% endif %}>Hard</option>
     </select>
+    {% include "_task_schedule.html" %}
     <button type="submit" class="btn">Create Quest</button>
   </form>
 </section>

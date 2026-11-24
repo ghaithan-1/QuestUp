@@ -27,6 +27,7 @@
       <option value="medium" {% if request.form.get('difficulty', task.difficulty) == 'medium' %}selected{% endif %}>Medium</option>
       <option value="high" {% if request.form.get('difficulty', task.difficulty) == 'high' %}selected{% endif %}>Hard</option>
     </select>
+    {% include "_task_schedule.html" %}
     <button type="submit" class="btn">Save Changes</button>
   </form>
 </section>

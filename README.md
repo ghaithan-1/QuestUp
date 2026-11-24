@@ -48,6 +48,13 @@ In progress:
 - Leaderboards and dashboard statistics
 
 The current frontend includes placeholders for functionality that has not yet been implemented.
+Tasks can save an optional due date or a recurrence (daily, weekly, monthly, or
+selected weekdays). Recurrence settings do not yet create new task occurrences.
+The dashboard uses the browser's local date to show incomplete one-time tasks due
+today and recurring tasks scheduled for today. Weekly and monthly tasks require a
+first occurrence; a monthly task due on a day missing from a month appears on that
+month's last day. Existing weekly and monthly tasks without a first occurrence
+must be edited to choose one.
 
 ## Local Development Setup
 
@@ -87,6 +94,8 @@ Initialize the database:
 ```bash
 flask --app run.py db upgrade
 ```
+
+Run this command again after pulling new migrations to update an existing database.
 
 Run the application:
 

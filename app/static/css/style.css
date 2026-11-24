@@ -626,6 +626,20 @@ p {
     resize: vertical;
 }
 
+.task-form .schedule-form input[type="checkbox"] {
+    width: auto;
+}
+
+.schedule-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.schedule-form fieldset {
+    margin-top: 12px;
+}
+
 .task-form .btn {
     justify-self: start;
     margin-top: 12px;

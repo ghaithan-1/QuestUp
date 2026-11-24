@@ -51,6 +51,8 @@ class Task(db.Model):
     priority = db.Column(db.String(10), nullable=False, default="low")
     deadline = db.Column(db.DateTime(timezone=True))
     recurrence = db.Column(db.String(10), nullable=False, default="none")
+    recurrence_days = db.Column(db.String(27), nullable=True)
+    recurrence_start = db.Column(db.Date, nullable=True)
     status = db.Column(db.String(10), nullable=False, default="pending")
     created_at = db.Column(db.DateTime(timezone=True), default=utc_now, nullable=False)
     owner = db.relationship("User", back_populates="tasks")

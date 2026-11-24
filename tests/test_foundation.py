@@ -1,3 +1,5 @@
+from datetime import date, datetime
+
 import pytest
 from sqlalchemy.exc import IntegrityError
 
@@ -248,3 +250,215 @@ def test_modify_task_requires_login(client):
     ):
         assert response.status_code == 302
         assert "/login" in response.headers["Location"]
+
+
+@pytest.mark.parametrize(
+    ("schedule", "expected"),
+    [
+        ({}, (None, "none", None, None)),
+        ({"due_date": "2026-12-25"}, (datetime(2026, 12, 25), "none", None, None)),
+        ({"is_recurring": "on", "recurrence": "daily"}, (None, "daily", None, None)),
+        (
+            {"is_recurring": "on", "recurrence": "weekly", "recurrence_start": "2026-12-25"},
+            (None, "weekly", None, date(2026, 12, 25)),
+        ),
+        (
+            {"is_recurring": "on", "recurrence": "monthly", "recurrence_start": "2026-12-25"},
+            (None, "monthly", None, date(2026, 12, 25)),
+        ),
+        (
+            {"is_recurring": "on", "recurrence": "weekdays", "recurrence_days": ["fri", "mon"]},
+            (None, "weekly", "mon,fri", None),
+        ),
+    ],
+)
+def test_create_task_schedule(client, task_user, schedule, expected):
+    data = {"title": "Scheduled", "description": "Details", "priority": "low", "difficulty": "low"}
+    data.update(schedule)
+    assert client.post("/create_task", data=data).status_code == 302
+    task = db.session.execute(db.select(Task).where(Task.title == "Scheduled")).scalar_one()
+    assert (task.deadline, task.recurrence, task.recurrence_days, task.recurrence_start) == expected
+
+
+@pytest.mark.parametrize(
+    "schedule",
+    [
+        {"due_date": "2026-02-30"},
+        {"is_recurring": "on", "recurrence": "daily", "due_date": "2026-12-25"},
+        {"is_recurring": "on", "recurrence": "yearly"},
+        {"is_recurring": "on", "recurrence": "weekly"},
+        {"is_recurring": "on", "recurrence": "monthly", "recurrence_start": "2026-02-30"},
+        {"is_recurring": "on", "recurrence": "daily", "recurrence_start": "2026-12-25"},
+        {"is_recurring": "on", "recurrence": "weekdays"},
+        {"is_recurring": "on", "recurrence": "weekdays", "recurrence_days": ["noday"]},
+        {"is_recurring": "on", "recurrence": "daily", "recurrence_days": ["mon"]},
+        {"recurrence": "weekly"},
+    ],
+)
+def test_invalid_schedule_is_rejected(client, editable_task, schedule):
+    data = {
+        "task_id": editable_task.id,
+        "title": "Changed",
+        "description": "Details",
+        "priority": "low",
+        "difficulty": "low",
+    }
+    data.update(schedule)
+    for path in ("/create_task", "/modify_task"):
+        submitted = data.copy()
+        if path == "/create_task":
+            del submitted["task_id"]
+        response = client.post(path, data=submitted)
+        assert response.status_code == 400
+        assert b'role="alert"' in response.data
+    assert editable_task.title == "Original quest"
+
+
+def test_edit_schedule_and_switch_to_due_date(client, editable_task):
+    data = {
+        "task_id": editable_task.id,
+        "title": "Quest",
+        "description": "Details",
+        "priority": "low",
+        "difficulty": "low",
+        "is_recurring": "on",
+        "recurrence": "weekdays",
+        "recurrence_days": ["mon", "wed"],
+    }
+    assert client.post("/modify_task", data=data).status_code == 302
+    response = client.get("/modify_task", query_string={"task_id": editable_task.id})
+    assert b'value="weekdays" selected' in response.data
+    assert b'value="mon" checked' in response.data
+    assert b'value="wed" checked' in response.data
+
+    del data["is_recurring"]
+    del data["recurrence"]
+    del data["recurrence_days"]
+    data["due_date"] = "2026-12-25"
+    assert client.post("/modify_task", data=data).status_code == 302
+    assert editable_task.deadline == datetime(2026, 12, 25)
+    assert editable_task.recurrence == "none"
+    assert editable_task.recurrence_days is None
+    response = client.get("/modify_task", query_string={"task_id": editable_task.id})
+    assert b'value="2026-12-25"' in response.data
+
+
+def test_schedule_selection_survives_validation_error(client, task_user):
+    response = client.post(
+        "/create_task",
+        data={
+            "title": "",
+            "description": "Details",
+            "priority": "low",
+            "difficulty": "low",
+            "is_recurring": "on",
+            "recurrence": "weekdays",
+            "recurrence_days": ["tue", "thu"],
+        },
+    )
+    assert response.status_code == 400
+    assert b'value="on" checked' in response.data
+    assert b'value="weekdays" selected' in response.data
+    assert b'value="tue" checked' in response.data
+    assert b'value="thu" checked' in response.data
+
+
+def test_dashboard_shows_only_owned_pending_tasks_scheduled_today(client, task_user):
+    other_task = db.session.execute(
+        db.select(Task).where(Task.title == "Private task")
+    ).scalar_one()
+    other_task.recurrence = "daily"
+    tasks = [
+        Task(title="Due today", deadline=datetime(2026, 2, 28)),
+        Task(title="Overdue", deadline=datetime(2026, 2, 27)),
+        Task(title="Due tomorrow", deadline=datetime(2026, 3, 1)),
+        Task(title="Unscheduled"),
+        Task(title="Completed today", deadline=datetime(2026, 2, 28), status="completed"),
+        Task(title="Daily", recurrence="daily"),
+        Task(title="Chosen day", recurrence="weekly", recurrence_days="mon,sat"),
+        Task(title="Other day", recurrence="weekly", recurrence_days="sun"),
+        Task(title="Weekly", recurrence="weekly", recurrence_start=date(2026, 2, 21)),
+        Task(title="Other week day", recurrence="weekly", recurrence_start=date(2026, 2, 22)),
+        Task(title="Future start", recurrence="weekly", recurrence_start=date(2026, 3, 7)),
+        Task(title="Monthly end", recurrence="monthly", recurrence_start=date(2026, 1, 31)),
+        Task(title="Other month day", recurrence="monthly", recurrence_start=date(2026, 1, 27)),
+        Task(title="Needs start", recurrence="monthly"),
+        Task(title="Completed recurring", recurrence="daily", status="completed"),
+    ]
+    for task in tasks:
+        task.user_id = task_user.id
+        task.description = "Details"
+    db.session.add_all(tasks)
+    db.session.commit()
+
+    response = client.get("/dashboard", query_string={"date": "2026-02-28"})
+    assert response.status_code == 200
+    content = response.get_data(as_text=True)
+    one_time = content.split("<h3>One-time tasks</h3>", 1)[1].split("<h3>Recurring tasks</h3>", 1)[
+        0
+    ]
+    recurring = content.split("<h3>Recurring tasks</h3>", 1)[1].split(
+        "<h3>Start date needed</h3>", 1
+    )[0]
+    assert "Due today" in one_time
+    for title in ("Daily", "Chosen day", "Weekly", "Monthly end"):
+        assert title in recurring
+    assert "Needs start" in content.split("<h3>Start date needed</h3>", 1)[1]
+    for title in (
+        "Overdue",
+        "Due tomorrow",
+        "Unscheduled",
+        "Completed today",
+        "Other day",
+        "Other week day",
+        "Future start",
+        "Other month day",
+        "Completed recurring",
+        "Private task",
+    ):
+        assert title not in content
+
+
+@pytest.mark.parametrize(
+    ("today", "visible"),
+    [("2028-02-28", False), ("2028-02-29", True), ("2027-02-28", True), ("2027-03-31", True)],
+)
+def test_monthly_task_uses_last_day_in_short_months(client, task_user, today, visible):
+    db.session.add(
+        Task(
+            user_id=task_user.id,
+            title="Month end quest",
+            description="Details",
+            recurrence="monthly",
+            recurrence_start=date(2027, 1, 31),
+        )
+    )
+    db.session.commit()
+    response = client.get("/dashboard", query_string={"date": today})
+    assert (b"Month end quest" in response.data) is visible
+
+
+def test_dashboard_rejects_invalid_date(client, task_user):
+    assert client.get("/dashboard", query_string={"date": "2026-02-30"}).status_code == 400
+
+
+def test_weekly_recurrence_start_can_be_edited(client, editable_task):
+    data = {
+        "task_id": editable_task.id,
+        "title": "Weekly",
+        "description": "Details",
+        "priority": "low",
+        "difficulty": "low",
+        "is_recurring": "on",
+        "recurrence": "weekly",
+        "recurrence_start": "2026-12-25",
+    }
+    assert client.post("/modify_task", data=data).status_code == 302
+    assert editable_task.recurrence_start == date(2026, 12, 25)
+    response = client.get("/modify_task", query_string={"task_id": editable_task.id})
+    assert b'name="recurrence_start" value="2026-12-25"' in response.data
+
+    data["recurrence"] = "daily"
+    del data["recurrence_start"]
+    assert client.post("/modify_task", data=data).status_code == 302
+    assert editable_task.recurrence_start is None
