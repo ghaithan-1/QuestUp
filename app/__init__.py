@@ -25,9 +25,11 @@ def create_app(test_config=None):
     from app import models  # noqa: F401 - registers models for migrations
     from app.routes.auth import bp as auth_bp
     from app.routes.pages import bp as pages_bp
+    from app.routes.tasks import bp as tasks_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(pages_bp)
+    app.register_blueprint(tasks_bp)
 
     @app.get("/health")
     def health():

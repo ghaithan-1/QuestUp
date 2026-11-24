@@ -5,6 +5,8 @@ Flask route blueprints handle HTTP requests; application services (added on upco
 implement scoring, recurrence, groups, rankings, and streaks; SQLAlchemy models persist
 entities to SQLite. Migrations track schema evolution. `create_app` makes isolated
 test instances possible. `tests/` uses a temporary SQLite database per test fixture.
+Signed-in users can create tasks with a title, description, priority, and difficulty;
+the tasks page lists only tasks owned by the current user.
 
 ## Data model
 

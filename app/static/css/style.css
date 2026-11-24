@@ -551,7 +551,10 @@ p {
     font-weight: 700;
 }
 
-.auth-panel input {
+.auth-panel input,
+.task-form input,
+.task-form textarea,
+.task-form select {
     width: 100%;
 
     padding: 14px 16px;
@@ -576,7 +579,10 @@ p {
     color: #A4ADBD;
 }
 
-.auth-panel input:focus {
+.auth-panel input:focus,
+.task-form input:focus,
+.task-form textarea:focus,
+.task-form select:focus {
     border-color: var(--purple);
 
     box-shadow: 0 0 0 4px rgba(129, 101, 232, 0.10);
@@ -599,7 +605,37 @@ p {
     margin-top: 25px;
 }
 
+.task-form {
+    display: grid;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.task-form label {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.task-form label:not(:first-child) {
+    margin-top: 12px;
+}
+
+.task-form textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.task-form .btn {
+    justify-self: start;
+    margin-top: 12px;
+}
+
 /* FUTURE TASK COMPONENTS */
+
+.task-list {
+    margin-top: 25px;
+}
 
 .task-card {
     display: flex;

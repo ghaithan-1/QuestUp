@@ -2,5 +2,25 @@
 {% block title %}Tasks{% endblock %}
 {% block content %}
 <div class="eyebrow">MAKE IT HAPPEN</div><h1>Your <span class="gradient-text">quests</span></h1><p class="subheading">Organize what matters, one goal at a time.</p>
-<section class="panel wide"><div class="section-heading"><h2>Task manager</h2><button class="btn btn-small" disabled title="Available on Day 2">+ New task · Coming soon</button></div><p class="empty">Task creation, editing, completion, deadlines, priorities, and recurrence will be connected on Days 2–3.</p></section>
+<section class="panel wide">
+    <div class="section-heading"><h2>Task manager</h2>
+        <a href="{{ url_for('pages.task_creation') }}" class="btn btn-small" title="Create a new task">+ New task</a>
+    </div>
+    {% if tasks %}
+    <div class="task-list">
+        {% for task in tasks %}
+        <article class="task-card">
+            <div>
+                <div class="task-title">{{ task.title }}</div>
+                <div class="task-description">{{ task.description }}</div>
+                <div class="task-description">Difficulty: {{ {'low': 'Easy', 'medium': 'Medium', 'high': 'Hard'}[task.difficulty] }}</div>
+            </div>
+            <span class="priority-badge priority-{{ task.priority }}">{{ task.priority | capitalize }} priority</span>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty">No quests yet. Create your first task to get started.</p>
+    {% endif %}
+</section>
 {% endblock %}

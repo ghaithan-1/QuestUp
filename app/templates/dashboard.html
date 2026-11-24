@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
+<h1>Welcome, {{ user.username }}!</h1>
 <div class="eyebrow">YOUR COMMAND CENTER</div><h1>Dashboard <span class="gradient-text">overview</span></h1><p class="subheading">Your future workspace for staying on top of every quest.</p>
 <section class="stats"><article class="panel stat"><span>Lifetime XP</span><strong>—</strong><small>Connects on Day 3</small></article><article class="panel stat"><span>Current rank</span><strong>—</strong><small>Connects on Day 3</small></article><article class="panel stat"><span>Daily streak</span><strong>—</strong><small>Connects on Day 3</small></article></section>
 <section class="panel wide"><div class="section-heading"><h2>Today's quests</h2><a href="{{ url_for('pages.tasks') }}">View tasks →</a></div><p class="empty">Your task list will appear here after task management is implemented.</p></section>
