@@ -58,7 +58,17 @@ must be edited to choose one.
 Completing a recurring task hides it until its next scheduled day; completing a
 one-time task marks it complete permanently. Each completion awards XP based on
 difficulty: 10 for easy, 20 for medium, and 30 for hard.
-The task manager lists active tasks; the task archive lists completed one-time tasks.
+The task manager lists active tasks; the task archive lists completed one-time
+tasks and long-term tasks. Long-term tasks organize short-term tasks, cannot be
+nested or recurring, and can have an optional due date. Add or assign short-term
+tasks using the task form. A long-term task appears on the dashboard with its active
+subtasks until the goal is completed;
+it can be completed manually after at least one one-time subtask is complete and
+all one-time subtasks are complete. Recurring subtasks do not block completion and
+are stopped when the long-term task is completed. Long-term tasks award no extra XP.
+Tasks can be deleted from the modify page after confirmation. Deleting a long-term
+task also deletes its subtasks. Deleted tasks disappear from the task manager,
+dashboard, and archive, but their completion records and earned XP are retained.
 
 ## Local Development Setup
 

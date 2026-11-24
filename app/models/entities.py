@@ -38,6 +38,10 @@ class Task(db.Model):
         CheckConstraint("difficulty IN ('low','medium','high')", name="ck_task_difficulty"),
         CheckConstraint("priority IN ('low','medium','high')", name="ck_task_priority"),
         CheckConstraint("status IN ('pending','completed')", name="ck_task_status"),
+        CheckConstraint("task_type IN ('short','long')", name="ck_task_type"),
+        CheckConstraint(
+            "task_type = 'short' OR parent_task_id IS NULL", name="ck_long_task_no_parent"
+        ),
         CheckConstraint(
             "recurrence IN ('none','daily','weekly','monthly')", name="ck_task_recurrence"
         ),
@@ -45,6 +49,7 @@ class Task(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
     parent_task_id = db.Column(db.Integer, db.ForeignKey("tasks.id"), nullable=True)
+    task_type = db.Column(db.String(5), nullable=False, default="short", server_default="short")
     title = db.Column(db.String(160), nullable=False)
     description = db.Column(db.Text, default="", nullable=False)
     difficulty = db.Column(db.String(10), nullable=False, default="low")
@@ -54,6 +59,7 @@ class Task(db.Model):
     recurrence_days = db.Column(db.String(27), nullable=True)
     recurrence_start = db.Column(db.Date, nullable=True)
     status = db.Column(db.String(10), nullable=False, default="pending")
+    is_deleted = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     created_at = db.Column(db.DateTime(timezone=True), default=utc_now, nullable=False)
     owner = db.relationship("User", back_populates="tasks")
     subtasks = db.relationship("Task", backref=db.backref("parent", remote_side=[id]))

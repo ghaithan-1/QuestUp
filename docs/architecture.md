@@ -11,9 +11,13 @@ the tasks page lists only tasks owned by the current user.
 ## Data model
 
 - User owns zero or more Tasks.
-- Task may have a parent Task for a long-term goal.
+- A long-term Task may contain short-term Tasks belonging to the same user; long-term
+  Tasks cannot have a parent. Their type cannot be changed after creation.
 - TaskCompletion records an immutable awarded-point snapshot per completion; recurring
   tasks use the local occurrence date to distinguish completions.
+- Tasks are soft-deleted to preserve completion records and lifetime XP. Deleting a
+  long-term task also soft-deletes its subtasks; deleted tasks are excluded from views
+  and task actions.
 - Group has a creator, many GroupMember records, and GroupInvitation records.
 - Badge achievements attach through UserBadge.
 
@@ -24,5 +28,8 @@ the tasks page lists only tasks owned by the current user.
 - Access-control checks must be implemented when routes become functional.
 - Completing a one-time task atomically creates a completion and updates task state;
   recurring tasks remain pending and record one completion per scheduled date.
+- A long-term task awards no XP and may be completed once at least one one-time
+  subtask exists and all one-time subtasks are complete. Completing it stops its
+  recurring subtasks without awarding XP for stopping them.
 - Unique constraints prevent duplicate recurring occurrences and duplicate group membership.
 - Group leaderboards must aggregate points and never expose private task details.

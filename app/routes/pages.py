@@ -5,9 +5,47 @@ from flask_login import current_user, login_required
 
 from app.extensions import db
 from app.models import Task, TaskCompletion
+from app.routes.tasks import available_goals
 from app.scheduling import is_recurring_today
 
 bp = Blueprint("pages", __name__)
+
+
+def goal_summaries(goals):
+    if not goals:
+        return []
+    children = (
+        db.session.execute(
+            db.select(Task)
+            .where(
+                Task.user_id == current_user.id,
+                Task.task_type == "short",
+                Task.parent_task_id.in_([goal.id for goal in goals]),
+                Task.is_deleted.is_(False),
+            )
+            .order_by(Task.created_at.desc(), Task.id.desc())
+        )
+        .scalars()
+        .all()
+    )
+    grouped = {goal.id: [] for goal in goals}
+    for child in children:
+        grouped[child.parent_task_id].append(child)
+    summaries = []
+    for goal in goals:
+        subtasks = grouped[goal.id]
+        one_time = [child for child in subtasks if child.recurrence == "none"]
+        completed = sum(child.status == "completed" for child in one_time)
+        summaries.append(
+            {
+                "task": goal,
+                "subtasks": [child for child in subtasks if child.status == "pending"],
+                "completed": completed,
+                "total": len(one_time),
+                "can_complete": bool(one_time) and completed == len(one_time),
+            }
+        )
+    return summaries
 
 
 @bp.get("/")
@@ -23,10 +61,11 @@ def dashboard():
             TaskCompletion.user_id == current_user.id
         )
     )
+    goals = goal_summaries(available_goals())
     local_date = request.args.get("date")
     if local_date is None:
         return render_template(
-            "dashboard.html", user=current_user, today=None, lifetime_xp=lifetime_xp
+            "dashboard.html", user=current_user, today=None, lifetime_xp=lifetime_xp, goals=goals
         )
 
     try:
@@ -39,7 +78,12 @@ def dashboard():
     tasks = (
         db.session.execute(
             db.select(Task)
-            .where(Task.user_id == current_user.id, Task.status == "pending")
+            .where(
+                Task.user_id == current_user.id,
+                Task.status == "pending",
+                Task.task_type == "short",
+                Task.is_deleted.is_(False),
+            )
             .order_by(Task.created_at.desc(), Task.id.desc())
         )
         .scalars()
@@ -75,6 +119,7 @@ def dashboard():
         recurring=recurring,
         missing_start=missing_start,
         lifetime_xp=lifetime_xp,
+        goals=goals,
     )
 
 
@@ -84,13 +129,24 @@ def tasks():
     user_tasks = (
         db.session.execute(
             db.select(Task)
-            .where(Task.user_id == current_user.id, Task.status == "pending")
+            .where(
+                Task.user_id == current_user.id,
+                Task.status == "pending",
+                Task.is_deleted.is_(False),
+            )
             .order_by(Task.created_at.desc(), Task.id.desc())
         )
         .scalars()
         .all()
     )
-    return render_template("tasks.html", user=current_user, tasks=user_tasks)
+    goals = goal_summaries([task for task in user_tasks if task.task_type == "long"])
+    active_goal_ids = {summary["task"].id for summary in goals}
+    standalone = [
+        task
+        for task in user_tasks
+        if task.task_type == "short" and task.parent_task_id not in active_goal_ids
+    ]
+    return render_template("tasks.html", user=current_user, tasks=standalone, goals=goals)
 
 
 @bp.get("/task_archive")
@@ -111,6 +167,7 @@ def task_archive():
             Task.user_id == current_user.id,
             Task.status == "completed",
             Task.recurrence == "none",
+            Task.is_deleted.is_(False),
         )
         .order_by(completed_at.desc(), Task.id.desc())
     ).all()
@@ -132,4 +189,4 @@ def groups():
 @bp.get("/task_creation")
 @login_required
 def task_creation():
-    return render_template("task_creation.html", user=current_user)
+    return render_template("task_creation.html", user=current_user, goals=available_goals())

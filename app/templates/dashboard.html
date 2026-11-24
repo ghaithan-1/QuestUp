@@ -19,6 +19,18 @@
     </article>
 </section>
 <section class="panel wide">
+    <div class="section-heading"><h2>Long-term quests</h2><a href="{{ url_for('pages.tasks') }}">View tasks →</a></div>
+    {% if goals %}
+    <div class="task-list">
+        {% set subtask_return_to = 'dashboard' %}
+        {% for goal in goals %}
+        {% include "_goal_card.html" %}
+        {% endfor %}
+    </div>
+    <noscript><p>Enable JavaScript to complete subtasks from this page.</p></noscript>
+    {% else %}<p class="empty">No active long-term quests.</p>{% endif %}
+</section>
+<section class="panel wide">
     <div class="section-heading"><h2>Today's quests</h2>
         <a href="{{ url_for('pages.tasks') }}">View tasks →</a>
     </div>
@@ -73,4 +85,5 @@
     {% endif %}
 </section>
 <script src="{{ url_for('static', filename='js/dashboard_date.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/task_list.js') }}" defer></script>
 {% endblock %}

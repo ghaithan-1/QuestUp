@@ -11,9 +11,10 @@
   {% set due_date = task.deadline.strftime('%Y-%m-%d') if task is defined and task.deadline else '' %}
   {% set recurrence_start = task.recurrence_start.isoformat() if task is defined and task.recurrence_start else '' %}
 {% endif %}
+{% set selected_type = task.task_type if task is defined and task else request.form.get('task_type', 'short') %}
 <div class="schedule-form" data-task-schedule>
-  <label class="schedule-check">
-    <input type="checkbox" name="is_recurring" value="on" {% if recurring %}checked{% endif %}>
+  <label class="schedule-check" data-recurring-control {% if selected_type == 'long' %}hidden{% endif %}>
+    <input type="checkbox" name="is_recurring" value="on" {% if recurring %}checked{% endif %} {% if selected_type == 'long' %}disabled{% endif %}>
     Recurring
   </label>
   <div data-due-date {% if recurring %}hidden{% endif %}>

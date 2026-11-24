@@ -9,22 +9,24 @@
             <a href="{{ url_for('pages.task_creation') }}" class="btn btn-small" title="Create a new task">+ New task</a>
         </div>
     </div>
+    {% for message in get_flashed_messages() %}<p role="status">{{ message }}</p>{% endfor %}
+    {% if goals %}
+    <h3>Long-term quests</h3>
+    {% for goal in goals %}
+    {% include "_goal_card.html" %}
+    {% endfor %}
+    <noscript><p>Enable JavaScript to complete subtasks from this page.</p></noscript>
+    {% endif %}
     {% if tasks %}
+    <h3>Other quests</h3>
     <div class="task-list">
         {% for task in tasks %}
-        <article class="task-card">
-            <div>
-                <div class="task-title">{{ task.title }}</div>
-                <div class="task-description">{{ task.description }}</div>
-                <div class="task-description">Difficulty: {{ {'low': 'Easy', 'medium': 'Medium', 'high': 'Hard'}[task.difficulty] }}</div>
-                <a href="{{ url_for('tasks.modify_task', task_id=task.id) }}" class="btn btn-small" title="Modify this task">Modify</a>
-            </div>
-            <span class="priority-badge priority-{{ task.priority }}">{{ task.priority | capitalize }} priority</span>
-        </article>
+        {% include "_short_task_card.html" %}
         {% endfor %}
     </div>
-    {% else %}
+    {% elif not goals %}
     <p class="empty">No active quests. Create a new task to get started.</p>
     {% endif %}
 </section>
+<script src="{{ url_for('static', filename='js/task_list.js') }}" defer></script>
 {% endblock %}

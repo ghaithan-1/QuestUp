@@ -1,0 +1,28 @@
+<article class="panel">
+    <div class="section-heading">
+        <div>
+            <h3>{{ goal.task.title }}</h3>
+            <p>{{ goal.task.description }}</p>
+            {% if goal.task.deadline %}<p>Due: {{ goal.task.deadline.strftime('%Y-%m-%d') }}</p>{% endif %}
+            <p>One-time subtasks: {{ goal.completed }} / {{ goal.total }} complete</p>
+        </div>
+        <div class="actions task-actions">
+            <a href="{{ url_for('tasks.modify_task', task_id=goal.task.id) }}">Modify</a>
+            <form method="post" action="{{ url_for('tasks.complete_goal', task_id=goal.task.id) }}">
+                {% if subtask_return_to|default('tasks') == 'dashboard' %}
+                <input type="hidden" name="return_to" value="dashboard">
+                <input type="hidden" name="date" value="{{ today.isoformat() if today else '' }}">
+                {% endif %}
+                <button type="submit" class="btn btn-small" aria-label="Complete {{ goal.task.title }}" {% if not goal.can_complete %}disabled{% endif %}>Complete goal</button>
+            </form>
+        </div>
+    </div>
+    {% if not goal.can_complete %}<p>Complete at least one one-time subtask and finish all one-time subtasks first.</p>{% endif %}
+    {% if goal.subtasks %}
+    <div class="task-list">
+        {% for task in goal.subtasks %}
+        {% include "_short_task_card.html" %}
+        {% endfor %}
+    </div>
+    {% else %}<p>No active subtasks.</p>{% endif %}
+</article>

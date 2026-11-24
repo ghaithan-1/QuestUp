@@ -1,0 +1,24 @@
+{% set editing = task is defined and task %}
+{% set selected_type = task.task_type if editing else request.form.get('task_type', 'short') %}
+{% set selected_parent = request.form.get('parent_task_id', '') if request.method == 'POST' else (task.parent_task_id|string if editing and task.parent_task_id else '') %}
+{% if editing %}
+<span>Task type</span>
+<input type="hidden" name="task_type" value="{{ task.task_type }}">
+<p>{{ 'Long-term task' if task.task_type == 'long' else 'Short-term task' }} (cannot be changed)</p>
+{% else %}
+<label for="task_type">Task type</label>
+<select id="task_type" name="task_type">
+  <option value="short" {% if selected_type == 'short' %}selected{% endif %}>Short-term task</option>
+  <option value="long" {% if selected_type == 'long' %}selected{% endif %}>Long-term task</option>
+</select>
+{% endif %}
+<div data-parent-choice {% if selected_type == 'long' %}hidden{% endif %}>
+  <label for="parent_task_id">Long-term task (optional)</label>
+  <select id="parent_task_id" name="parent_task_id" {% if selected_type == 'long' %}disabled{% endif %}>
+    <option value="">None</option>
+    {% for goal in goals %}
+    <option value="{{ goal.id }}" {% if selected_parent == goal.id|string %}selected{% endif %}>{{ goal.title }}{% if goal.status == 'completed' %} (completed){% endif %}</option>
+    {% endfor %}
+  </select>
+</div>
+<p>Long-term tasks organize short-term tasks and do not award extra XP.</p>

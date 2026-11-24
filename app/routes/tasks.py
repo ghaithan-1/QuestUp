@@ -2,13 +2,76 @@ from datetime import datetime, time
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import aliased
 
 from app.extensions import db
 from app.models import Task, TaskCompletion
 from app.scheduling import WEEKDAYS, is_recurring_today, parse_date
 
 bp = Blueprint("tasks", __name__)
+
+
+def available_goals(task=None):
+    status_filter = Task.status == "pending"
+    if task is not None and task.parent_task_id:
+        status_filter = or_(status_filter, Task.id == task.parent_task_id)
+    return (
+        db.session.execute(
+            db.select(Task)
+            .where(
+                Task.user_id == current_user.id,
+                Task.task_type == "long",
+                Task.is_deleted.is_(False),
+                status_filter,
+            )
+            .order_by(Task.title, Task.id)
+        )
+        .scalars()
+        .all()
+    )
+
+
+def render_task_form(template, error, task=None):
+    context = {"error": error, "goals": available_goals(task)}
+    if task is not None:
+        context["task"] = task
+    return render_template(template, **context), 400
+
+
+def read_hierarchy(form, task=None):
+    task_type = task.task_type if task else form.get("task_type", "short")
+    if task_type not in {"short", "long"}:
+        raise ValueError("Choose a valid task type.")
+    if task and form.get("task_type", task_type) != task_type:
+        raise ValueError("A task's type cannot be changed after creation.")
+    parent_value = form.get("parent_task_id", "")
+    if not parent_value:
+        return task_type, None
+    if task_type == "long":
+        raise ValueError("A long-term task cannot belong to another task.")
+    try:
+        parent_id = int(parent_value)
+    except ValueError:
+        raise ValueError("Choose a valid long-term task.") from None
+    if not 0 < parent_id <= 9223372036854775807:
+        raise ValueError("Choose a valid long-term task.")
+    parent = db.session.execute(
+        db.select(Task)
+        .where(
+            Task.id == parent_id,
+            Task.user_id == current_user.id,
+            Task.task_type == "long",
+            Task.is_deleted.is_(False),
+        )
+        .with_for_update()
+    ).scalar_one_or_none()
+    if parent is None or (
+        parent.status != "pending" and (task is None or task.parent_task_id != parent_id)
+    ):
+        raise ValueError("Choose an active long-term task that belongs to you.")
+    return task_type, parent_id
 
 
 def read_schedule(form):
@@ -61,21 +124,24 @@ def create_task():
     levels = {"low", "medium", "high"}
 
     if not title or len(title) > 160 or not description:
-        return render_template(
-            "task_creation.html", error="Enter a title of up to 160 characters and a description."
-        ), 400
+        return render_task_form(
+            "task_creation.html", "Enter a title of up to 160 characters and a description."
+        )
     if priority not in levels or difficulty not in levels:
-        return render_template(
-            "task_creation.html", error="Choose a valid priority and difficulty."
-        ), 400
+        return render_task_form("task_creation.html", "Choose a valid priority and difficulty.")
 
     try:
+        task_type, parent_id = read_hierarchy(request.form)
         deadline, recurrence, recurrence_days, recurrence_start = read_schedule(request.form)
+        if task_type == "long" and recurrence != "none":
+            raise ValueError("Long-term tasks cannot recur.")
     except ValueError as error:
-        return render_template("task_creation.html", error=str(error)), 400
+        return render_task_form("task_creation.html", str(error))
 
     task = Task(
         user_id=current_user.id,
+        task_type=task_type,
+        parent_task_id=parent_id,
         title=title,
         description=description,
         priority=priority,
@@ -93,32 +159,49 @@ def create_task():
 @bp.post("/complete_task/<int:task_id>")
 @login_required
 def complete_task(task_id):
-    task = Task.query.filter_by(id=task_id, user_id=current_user.id).first_or_404()
+    task = Task.query.filter_by(
+        id=task_id, user_id=current_user.id, is_deleted=False
+    ).first_or_404()
+    if task.task_type != "short":
+        abort(400, description="Complete long-term tasks through their goal action.")
     try:
         today = parse_date(request.form.get("date", ""), "Invalid local date.")
     except ValueError as error:
         abort(400, description=str(error))
 
-    dashboard = url_for("pages.dashboard", date=today.isoformat())
+    return_to = request.form.get("return_to")
+    from_subtasks = return_to in {"tasks", "dashboard"}
+    if from_subtasks and (task.parent_task_id is None or task.recurrence != "none"):
+        abort(400, description="Only one-time subtasks can be completed from the goal list.")
+    destination = (
+        url_for("pages.tasks")
+        if return_to == "tasks"
+        else url_for("pages.dashboard", date=today.isoformat())
+    )
     if task.status != "pending":
-        return redirect(dashboard, code=303)
+        return redirect(destination, code=303)
 
     recurring = task.recurrence != "none"
     if recurring:
         if not is_recurring_today(task, today):
             abort(400, description="This recurring task is not scheduled for that date.")
-    elif task.deadline is None or task.deadline.date() != today:
+    elif not from_subtasks and (task.deadline is None or task.deadline.date() != today):
         abort(400, description="This task is not due on that date.")
 
-    if not recurring:
-        result = db.session.execute(
-            db.update(Task)
-            .where(Task.id == task.id, Task.user_id == current_user.id, Task.status == "pending")
-            .values(status="completed")
+    # Lock the pending task so stopping a recurring subtask cannot race its completion.
+    result = db.session.execute(
+        db.update(Task)
+        .where(
+            Task.id == task.id,
+            Task.user_id == current_user.id,
+            Task.status == "pending",
+            Task.is_deleted.is_(False),
         )
-        if result.rowcount == 0:
-            db.session.rollback()
-            return redirect(dashboard, code=303)
+        .values(status="pending" if recurring else "completed")
+    )
+    if result.rowcount == 0:
+        db.session.rollback()
+        return redirect(destination, code=303)
 
     scores = {"low": 10, "medium": 20, "high": 30}
     db.session.add(
@@ -151,9 +234,82 @@ def complete_task(task_id):
             ).first()
         ):
             raise
-        return redirect(dashboard, code=303)
+        return redirect(destination, code=303)
     flash("Quest completed.")
-    return redirect(dashboard, code=303)
+    return redirect(destination, code=303)
+
+
+@bp.post("/complete_goal/<int:task_id>")
+@login_required
+def complete_goal(task_id):
+    goal = db.session.execute(
+        db.select(Task)
+        .where(
+            Task.id == task_id,
+            Task.user_id == current_user.id,
+            Task.task_type == "long",
+            Task.is_deleted.is_(False),
+        )
+        .with_for_update()
+    ).scalar_one_or_none()
+    if goal is None:
+        abort(404)
+    destination = url_for("pages.tasks")
+    if request.form.get("return_to") == "dashboard":
+        local_date = request.form.get("date", "")
+        if local_date:
+            try:
+                today = parse_date(local_date, "Invalid local date.")
+            except ValueError as error:
+                abort(400, description=str(error))
+            destination = url_for("pages.dashboard", date=today.isoformat())
+        else:
+            destination = url_for("pages.dashboard")
+    if goal.status != "pending":
+        return redirect(destination, code=303)
+
+    child = aliased(Task)
+    one_time = db.select(child.id).where(
+        child.parent_task_id == task_id,
+        child.user_id == current_user.id,
+        child.task_type == "short",
+        child.recurrence == "none",
+        child.is_deleted.is_(False),
+    )
+    pending = one_time.where(child.status != "completed")
+    result = db.session.execute(
+        db.update(Task)
+        .where(
+            Task.id == task_id,
+            Task.user_id == current_user.id,
+            Task.task_type == "long",
+            Task.status == "pending",
+            Task.is_deleted.is_(False),
+            one_time.exists(),
+            ~pending.exists(),
+        )
+        .values(status="completed")
+    )
+    if result.rowcount == 0:
+        db.session.rollback()
+        flash("Complete at least one one-time subtask and finish all one-time subtasks first.")
+        return redirect(destination, code=303)
+    db.session.execute(
+        db.update(Task)
+        .where(
+            Task.parent_task_id == task_id,
+            Task.user_id == current_user.id,
+            Task.task_type == "short",
+            Task.recurrence != "none",
+            Task.status == "pending",
+            Task.is_deleted.is_(False),
+        )
+        .values(status="completed")
+    )
+    db.session.add(TaskCompletion(task_id=task_id, user_id=current_user.id, points_awarded=0))
+    db.session.commit()
+    flash("Long-term quest completed.")
+    return redirect(destination, code=303)
 
 
 @bp.route("/modify_task", methods=["GET", "POST"])
@@ -162,10 +318,12 @@ def modify_task():
     task_id = (request.args if request.method == "GET" else request.form).get("task_id", type=int)
     if task_id is None:
         abort(404)
-    task = Task.query.filter_by(id=task_id, user_id=current_user.id).first_or_404()
+    task = Task.query.filter_by(
+        id=task_id, user_id=current_user.id, is_deleted=False
+    ).first_or_404()
 
     if request.method == "GET":
-        return render_template("task_modification.html", task=task)
+        return render_template("task_modification.html", task=task, goals=available_goals(task))
 
     title = request.form.get("title", "").strip()
     description = request.form.get("description", "").strip()
@@ -174,28 +332,63 @@ def modify_task():
     levels = {"low", "medium", "high"}
 
     if not title or len(title) > 160 or not description:
-        return render_template(
+        return render_task_form(
             "task_modification.html",
-            task=task,
-            error="Enter a title of up to 160 characters and a description.",
-        ), 400
+            "Enter a title of up to 160 characters and a description.",
+            task,
+        )
     if priority not in levels or difficulty not in levels:
-        return render_template(
-            "task_modification.html", task=task, error="Choose a valid priority and difficulty."
-        ), 400
+        return render_task_form(
+            "task_modification.html", "Choose a valid priority and difficulty.", task
+        )
 
     try:
+        task_type, parent_id = read_hierarchy(request.form, task)
         deadline, recurrence, recurrence_days, recurrence_start = read_schedule(request.form)
+        if task_type == "long" and recurrence != "none":
+            raise ValueError("Long-term tasks cannot recur.")
     except ValueError as error:
-        return render_template("task_modification.html", task=task, error=str(error)), 400
+        return render_task_form("task_modification.html", str(error), task)
 
     task.title = title
     task.description = description
     task.priority = priority
     task.difficulty = difficulty
+    task.parent_task_id = parent_id
     task.deadline = deadline
     task.recurrence = recurrence
     task.recurrence_days = recurrence_days
     task.recurrence_start = recurrence_start
     db.session.commit()
     return redirect(url_for("pages.tasks"))
+
+
+@bp.get("/confirm_delete_task/<int:task_id>")
+@login_required
+def confirm_delete_task(task_id):
+    task = Task.query.filter_by(
+        id=task_id, user_id=current_user.id, is_deleted=False
+    ).first_or_404()
+    return render_template("task_delete_confirmation.html", task=task)
+
+
+@bp.post("/delete_task/<int:task_id>")
+@login_required
+def delete_task(task_id):
+    task = db.session.execute(
+        db.select(Task)
+        .where(Task.id == task_id, Task.user_id == current_user.id, Task.is_deleted.is_(False))
+        .with_for_update()
+    ).scalar_one_or_none()
+    if task is None:
+        abort(404)
+    if task.task_type == "long":
+        db.session.execute(
+            db.update(Task)
+            .where(Task.parent_task_id == task.id, Task.user_id == current_user.id)
+            .values(is_deleted=True)
+        )
+    task.is_deleted = True
+    db.session.commit()
+    flash("Quest deleted. Previously earned XP was kept.")
+    return redirect(url_for("pages.tasks"), code=303)

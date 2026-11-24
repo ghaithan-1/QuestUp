@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Delete Task{% endblock %}
+{% block content %}
+<h1>Delete <span class="gradient-text">quest</span></h1>
+<section class="panel wide">
+  <p>Are you sure you want to delete "{{ task.title }}"?</p>
+  {% if task.task_type == 'long' %}<p>This will also delete all of its subtasks, including completed subtasks.</p>{% endif %}
+  <p>The quest will be removed from your tasks and archive. Previously earned XP will be kept.</p>
+  <div class="actions">
+    <form method="post" action="{{ url_for('tasks.delete_task', task_id=task.id) }}">
+      <button type="submit" class="btn">Confirm deletion</button>
+    </form>
+    <a class="btn btn-outline" href="{{ url_for('tasks.modify_task', task_id=task.id) }}">Cancel</a>
+  </div>
+</section>
+{% endblock %}

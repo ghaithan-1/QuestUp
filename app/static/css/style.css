@@ -636,6 +636,10 @@ p {
     gap: 8px;
 }
 
+.schedule-check[hidden] {
+    display: none;
+}
+
 .schedule-form fieldset {
     margin-top: 12px;
 }

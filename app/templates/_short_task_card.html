@@ -1,0 +1,18 @@
+<article class="task-card">
+    <div>
+        <div class="task-title">{{ task.title }}</div>
+        <div class="task-description">{{ task.description }}</div>
+        <div class="task-description">Difficulty: {{ {'low': 'Easy', 'medium': 'Medium', 'high': 'Hard'}[task.difficulty] }}</div>
+        <a href="{{ url_for('tasks.modify_task', task_id=task.id) }}" class="btn btn-small" title="Modify this task">Modify</a>
+    </div>
+    <div class="actions task-actions">
+        <span class="priority-badge priority-{{ task.priority }}">{{ task.priority | capitalize }} priority</span>
+        {% if task.parent_task_id and task.recurrence == 'none' %}
+        <form method="post" action="{{ url_for('tasks.complete_task', task_id=task.id) }}" data-subtask-completion>
+            <input type="hidden" name="return_to" value="{{ subtask_return_to|default('tasks') }}">
+            <input type="hidden" name="date">
+            <button type="submit" class="btn btn-small" aria-label="Complete {{ task.title }}">Complete</button>
+        </form>
+        {% endif %}
+    </div>
+</article>
