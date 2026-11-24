@@ -64,3 +64,69 @@ def test_duplicate_group_membership_is_rejected(app):
         with pytest.raises(IntegrityError):
             db.session.commit()
         db.session.rollback()
+
+
+@pytest.fixture
+def task_user(client):
+    user = User(username="quester", email="quester@example.com")
+    user.set_password("example-password-for-testing")
+    other = User(username="other", email="other@example.com")
+    other.set_password("example-password-for-testing")
+    db.session.add_all([user, other])
+    db.session.flush()
+    db.session.add(Task(user_id=other.id, title="Private task", description="Not yours"))
+    db.session.commit()
+    with client.session_transaction() as session:
+        session["_user_id"] = str(user.id)
+        session["_fresh"] = True
+    return user
+
+
+@pytest.mark.parametrize("difficulty", ["low", "medium", "high"])
+def test_create_task_is_saved_and_shown_only_to_owner(client, task_user, difficulty):
+    response = client.post(
+        "/create_task",
+        data={
+            "title": "Write report",
+            "description": "Finish the first draft",
+            "priority": "high",
+            "difficulty": difficulty,
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"Write report" in response.data
+    assert b"Finish the first draft" in response.data
+    assert b"High priority" in response.data
+    assert b"Private task" not in response.data
+    task = db.session.execute(db.select(Task).where(Task.title == "Write report")).scalar_one()
+    assert task.user_id == task_user.id
+    assert task.priority == "high"
+    assert task.difficulty == difficulty
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"title": " "},
+        {"title": "x" * 161},
+        {"description": " "},
+        {"priority": "invalid"},
+        {"difficulty": "invalid"},
+    ],
+)
+def test_invalid_task_is_not_saved(client, task_user, overrides):
+    data = {"title": "Quest", "description": "Details", "priority": "low", "difficulty": "low"}
+    data.update(overrides)
+    response = client.post("/create_task", data=data)
+    assert response.status_code == 400
+    assert b'role="alert"' in response.data
+    assert db.session.execute(
+        db.select(Task).where(Task.user_id == task_user.id)
+    ).scalars().all() == []
+
+
+def test_task_creation_requires_login(client):
+    response = client.post("/create_task", data={"title": "Quest"})
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
