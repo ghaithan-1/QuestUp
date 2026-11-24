@@ -1,3 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Register{% endblock %}
-{% block content %}<section class="auth-panel panel"><div class="eyebrow">JOIN THE ADVENTURE</div><h1>Start your <span class="gradient-text">quest</span></h1><form><label>Username<input type="text" placeholder="Choose your username" disabled></label><label>Email<input type="email" placeholder="you@example.com" disabled></label><label>Password<input type="password" placeholder="Create a password" disabled></label><button class="btn" type="button" disabled>Create account · Available Day 2</button></form><p>Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p></section>{% endblock %}
+{% block content %}<section class="auth-panel panel">
+    <div class="eyebrow">JOIN THE ADVENTURE</div>
+    <h1>Start your <span class="gradient-text">quest</span></h1>
+    <form method="post" action="{{ url_for('auth.create_user') }}">
+        {% if error %}
+            <p class="error">{{ error }}</p>
+        {% endif %}
+        <label>Username<input type="text" name="username" placeholder="Choose your username" required></label>
+        <label>Email<input type="email" name="email" placeholder="you@example.com" required></label>
+        <label>Password<input type="password" name="password" placeholder="Create a password" required></label>
+        <button class="btn" type="submit">Create account</button>
+    </form>
+    <p>Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+</section>
+{% endblock %}
