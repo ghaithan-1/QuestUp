@@ -11,12 +11,21 @@ def test_health_check(client):
     assert response.json == {"status": "ok", "application": "QuestUp"}
 
 
-def test_all_foundation_pages_load(client):
-    for path in ("/", "/dashboard", "/tasks", "/progress", "/groups", "/login", "/register"):
-        response = client.get(path)
-        assert response.status_code == 200
-        assert b"QuestUp" in response.data
+def test_public_pages_load(client):
+    for path in ("/", "/login", "/register"):
+        assert client.get(path).status_code == 200
 
+
+def test_protected_pages_require_login(client):
+    for path in ("/dashboard", "/tasks", "/progress", "/groups"):
+        response = client.get(path)
+        assert response.status_code == 302
+        assert "/login" in response.headers["Location"]
+
+
+def test_protected_pages_load_when_logged_in(client, task_user):
+    for path in ("/dashboard", "/tasks", "/progress", "/groups"):
+        assert client.get(path).status_code == 200
 
 def test_unknown_route_returns_404(client):
     assert client.get("/not-a-route").status_code == 404
