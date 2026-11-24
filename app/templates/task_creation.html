@@ -27,6 +27,14 @@
       <option value="medium" {% if request.form.get('difficulty') == 'medium' %}selected{% endif %}>Medium</option>
       <option value="high" {% if request.form.get('difficulty') == 'high' %}selected{% endif %}>Hard</option>
     </select>
+    <label for="deadline">Deadline (optional)</label>
+
+    <input
+        type="date"
+        id="deadline"
+        name="deadline"
+        value="{{ request.form.get('deadline', '') }}"
+    >
     <button type="submit" class="btn">Create Quest</button>
   </form>
 </section>
