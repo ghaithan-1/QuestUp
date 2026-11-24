@@ -1,12 +1,9 @@
-from flask import Blueprint, render_template
-from flask import current_app, redirect, request, url_for
+from flask import Blueprint, redirect, render_template, request, url_for
+from flask_login import login_user, logout_user
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.models import User
-
-from flask_login import login_user
-from flask_login import logout_user
 
 bp = Blueprint("auth", __name__)
 
