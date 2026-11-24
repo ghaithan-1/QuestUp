@@ -18,9 +18,16 @@ def index():
 @bp.get("/dashboard")
 @login_required
 def dashboard():
+    lifetime_xp = db.session.scalar(
+        db.select(db.func.coalesce(db.func.sum(TaskCompletion.points_awarded), 0)).where(
+            TaskCompletion.user_id == current_user.id
+        )
+    )
     local_date = request.args.get("date")
     if local_date is None:
-        return render_template("dashboard.html", user=current_user, today=None)
+        return render_template(
+            "dashboard.html", user=current_user, today=None, lifetime_xp=lifetime_xp
+        )
 
     try:
         today = date.fromisoformat(local_date)
@@ -67,6 +74,7 @@ def dashboard():
         one_time=one_time,
         recurring=recurring,
         missing_start=missing_start,
+        lifetime_xp=lifetime_xp,
     )
 
 
@@ -76,7 +84,7 @@ def tasks():
     user_tasks = (
         db.session.execute(
             db.select(Task)
-            .where(Task.user_id == current_user.id)
+            .where(Task.user_id == current_user.id, Task.status == "pending")
             .order_by(Task.created_at.desc(), Task.id.desc())
         )
         .scalars()

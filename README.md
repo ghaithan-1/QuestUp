@@ -56,8 +56,9 @@ first occurrence; a monthly task due on a day missing from a month appears on th
 month's last day. Existing weekly and monthly tasks without a first occurrence
 must be edited to choose one.
 Completing a recurring task hides it until its next scheduled day; completing a
-one-time task marks it complete permanently. Completion does not yet award XP.
-The task archive lists completed one-time tasks.
+one-time task marks it complete permanently. Each completion awards XP based on
+difficulty: 10 for easy, 20 for medium, and 30 for hard.
+The task manager lists active tasks; the task archive lists completed one-time tasks.
 
 ## Local Development Setup
 

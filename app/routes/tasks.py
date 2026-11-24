@@ -120,12 +120,13 @@ def complete_task(task_id):
             db.session.rollback()
             return redirect(dashboard, code=303)
 
+    scores = {"low": 10, "medium": 20, "high": 30}
     db.session.add(
         TaskCompletion(
             task_id=task.id,
             user_id=current_user.id,
             occurrence_date=today if recurring else None,
-            points_awarded=0,
+            points_awarded=scores[task.difficulty],
         )
     )
     try:

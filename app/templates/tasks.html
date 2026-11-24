@@ -16,7 +16,6 @@
             <div>
                 <div class="task-title">{{ task.title }}</div>
                 <div class="task-description">{{ task.description }}</div>
-                {% if task.status == 'completed' %}<div class="task-description">Completed</div>{% endif %}
                 <div class="task-description">Difficulty: {{ {'low': 'Easy', 'medium': 'Medium', 'high': 'Hard'}[task.difficulty] }}</div>
                 <a href="{{ url_for('tasks.modify_task', task_id=task.id) }}" class="btn btn-small" title="Modify this task">Modify</a>
             </div>
@@ -25,7 +24,7 @@
         {% endfor %}
     </div>
     {% else %}
-    <p class="empty">No quests yet. Create your first task to get started.</p>
+    <p class="empty">No active quests. Create a new task to get started.</p>
     {% endif %}
 </section>
 {% endblock %}
