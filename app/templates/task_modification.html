@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Modify Task{% endblock %}
+{% block content %}
+<div class="eyebrow">THE FIRST STEP</div>
+<h1>Modify <span class="gradient-text">quest</span></h1>
+<p class="subheading">Time to get started on your quest.</p>
+<section class="panel wide">
+  <div class="section-heading">
+    <h2>Modify your quest</h2>
+  </div>
+  <form class="task-form" method="post" action="{{ url_for('tasks.modify_task') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    <input type="hidden" name="task_id" value="{{ task.id }}">
+    {% include "_task_hierarchy.html" %}
+    <label for="title">Title</label>
+    <input type="text" id="title" name="title" maxlength="160" value="{{ request.form.get('title', task.title) }}" required>
+    <label for="description">Description</label>
+    <textarea id="description" name="description" required>{{ request.form.get('description', task.description) }}</textarea>
+    <label for="priority">Priority</label>
+    <select id="priority" name="priority" required>
+      <option value="low" {% if request.form.get('priority', task.priority) == 'low' %}selected{% endif %}>Low</option>
+      <option value="medium" {% if request.form.get('priority', task.priority) == 'medium' %}selected{% endif %}>Medium</option>
+      <option value="high" {% if request.form.get('priority', task.priority) == 'high' %}selected{% endif %}>High</option>
+    </select>
+    <label for="difficulty">Difficulty</label>
+    <select id="difficulty" name="difficulty" required>
+      <option value="low" {% if request.form.get('difficulty', task.difficulty) == 'low' %}selected{% endif %}>Easy</option>
+      <option value="medium" {% if request.form.get('difficulty', task.difficulty) == 'medium' %}selected{% endif %}>Medium</option>
+      <option value="high" {% if request.form.get('difficulty', task.difficulty) == 'high' %}selected{% endif %}>Hard</option>
+    </select>
+    {% include "_task_schedule.html" %}
+    <button type="submit" class="btn">Save Changes</button>
+  </form>
+  <p><a class="btn btn-outline" href="{{ url_for('tasks.confirm_delete_task', task_id=task.id) }}">Delete quest</a></p>
+</section>
+
+{% endblock %}

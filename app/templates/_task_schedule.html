@@ -1,0 +1,48 @@
+{% if request.method == 'POST' %}
+  {% set recurring = request.form.get('is_recurring') == 'on' %}
+  {% set selected_recurrence = request.form.get('recurrence', 'daily') %}
+  {% set selected_days = request.form.getlist('recurrence_days') %}
+  {% set due_date = request.form.get('due_date', '') %}
+  {% set recurrence_start = request.form.get('recurrence_start', '') %}
+{% else %}
+  {% set recurring = task is defined and task.recurrence != 'none' %}
+  {% set selected_recurrence = 'weekdays' if recurring and task.recurrence_days else (task.recurrence if recurring else 'daily') %}
+  {% set selected_days = task.recurrence_days.split(',') if recurring and task.recurrence_days else [] %}
+  {% set due_date = task.deadline.strftime('%Y-%m-%d') if task is defined and task.deadline else '' %}
+  {% set recurrence_start = task.recurrence_start.isoformat() if task is defined and task.recurrence_start else '' %}
+{% endif %}
+{% set selected_type = task.task_type if task is defined and task else request.form.get('task_type', 'short') %}
+<div class="schedule-form" data-task-schedule>
+  <label class="schedule-check" data-recurring-control {% if selected_type == 'long' %}hidden{% endif %}>
+    <input type="checkbox" name="is_recurring" value="on" {% if recurring %}checked{% endif %} {% if selected_type == 'long' %}disabled{% endif %}>
+    Recurring
+  </label>
+  <div data-due-date {% if recurring %}hidden{% endif %}>
+    <label for="due_date">Due date (optional)</label>
+    <input type="date" id="due_date" name="due_date" value="{{ due_date }}" {% if recurring %}disabled{% endif %}>
+  </div>
+  <div data-recurrence {% if not recurring %}hidden{% endif %}>
+    <label for="recurrence">Repeat</label>
+    <select id="recurrence" name="recurrence" {% if not recurring %}disabled{% endif %}>
+      <option value="daily" {% if selected_recurrence == 'daily' %}selected{% endif %}>Daily</option>
+      <option value="weekly" {% if selected_recurrence == 'weekly' %}selected{% endif %}>Weekly</option>
+      <option value="monthly" {% if selected_recurrence == 'monthly' %}selected{% endif %}>Monthly</option>
+      <option value="weekdays" {% if selected_recurrence == 'weekdays' %}selected{% endif %}>Set days of the week</option>
+    </select>
+    <div data-recurrence-start {% if not recurring or selected_recurrence not in ['weekly', 'monthly'] %}hidden{% endif %}>
+      <label for="recurrence_start">First occurrence</label>
+      <input type="date" id="recurrence_start" name="recurrence_start" value="{{ recurrence_start }}" {% if recurring and selected_recurrence in ['weekly', 'monthly'] %}required{% else %}disabled{% endif %}>
+    </div>
+    <fieldset data-weekdays {% if not recurring or selected_recurrence != 'weekdays' %}hidden disabled{% endif %}>
+      <legend>Days of the week</legend>
+      {% for value, label in [('mon', 'Monday'), ('tue', 'Tuesday'), ('wed', 'Wednesday'), ('thu', 'Thursday'), ('fri', 'Friday'), ('sat', 'Saturday'), ('sun', 'Sunday')] %}
+      <label class="schedule-check">
+        <input type="checkbox" name="recurrence_days" value="{{ value }}" {% if value in selected_days %}checked{% endif %}>
+        {{ label }}
+      </label>
+      {% endfor %}
+    </fieldset>
+  </div>
+  <noscript>JavaScript is required to choose a task schedule.</noscript>
+</div>
+<script src="{{ url_for('static', filename='js/task_schedule.js') }}" defer></script>
