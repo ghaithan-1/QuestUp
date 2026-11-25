@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import pytest
 
 from app.extensions import db
@@ -54,14 +56,18 @@ def test_complete_task_awards_points(client, task_owner):
         description="Finish the report",
         difficulty="high",
         priority="high",
+        deadline=datetime(2026, 2, 28),
     )
 
     db.session.add(task)
     db.session.commit()
 
-    response = client.post(f"/tasks/{task.id}/complete")
+    response = client.post(
+        f"/complete_task/{task.id}",
+        data={"date": "2026-02-28"},
+    )
 
-    assert response.status_code == 302
+    assert response.status_code == 303
 
     db.session.refresh(task)
 
@@ -84,16 +90,26 @@ def test_task_cannot_be_completed_twice(client, task_owner):
         description="Complete once",
         difficulty="medium",
         priority="medium",
+        deadline=datetime(2026, 2, 28),
     )
 
     db.session.add(task)
     db.session.commit()
 
-    first_response = client.post(f"/tasks/{task.id}/complete")
-    second_response = client.post(f"/tasks/{task.id}/complete")
+    path = f"/complete_task/{task.id}"
 
-    assert first_response.status_code == 302
-    assert second_response.status_code == 409
+    first_response = client.post(
+        path,
+        data={"date": "2026-02-28"},
+    )
+
+    second_response = client.post(
+        path,
+        data={"date": "2026-02-28"},
+    )
+
+    assert first_response.status_code == 303
+    assert second_response.status_code == 303
 
     completions = (
         db.session.execute(db.select(TaskCompletion).where(TaskCompletion.task_id == task.id))
@@ -102,6 +118,7 @@ def test_task_cannot_be_completed_twice(client, task_owner):
     )
 
     assert len(completions) == 1
+    assert completions[0].points_awarded == 25
 
 
 def test_cannot_complete_another_users_task(client, task_owner):
@@ -118,7 +135,10 @@ def test_cannot_complete_another_users_task(client, task_owner):
     db.session.add(task)
     db.session.commit()
 
-    response = client.post(f"/tasks/{task.id}/complete")
+    response = client.post(
+        f"/complete_task/{task.id}",
+        data={"date": "2026-02-28"},
+    )
 
     assert response.status_code == 404
 
@@ -143,8 +163,9 @@ def test_completed_task_cannot_be_edited(client, task_owner):
     db.session.commit()
 
     response = client.post(
-        f"/tasks/{task.id}/edit",
+        "/modify_task",
         data={
+            "task_id": task.id,
             "title": "Changed title",
             "description": "Changed description",
             "difficulty": "high",
@@ -159,28 +180,43 @@ def test_completed_task_cannot_be_edited(client, task_owner):
     assert task.title == "Finished task"
 
 
-def test_completed_task_cannot_be_deleted(client, task_owner):
+def test_completed_task_soft_deletion_preserves_xp(client, task_owner):
     owner, _ = task_owner
 
     task = Task(
         user_id=owner.id,
         title="Completed quest",
-        description="Should remain saved",
+        description="Should preserve XP",
         difficulty="low",
-        priority="low",
+        priority="high",
         status="completed",
     )
 
     db.session.add(task)
+    db.session.flush()
+
+    completion = TaskCompletion(
+        task_id=task.id,
+        user_id=owner.id,
+        points_awarded=20,
+    )
+
+    db.session.add(completion)
     db.session.commit()
 
-    response = client.post(f"/tasks/{task.id}/delete")
+    response = client.post(f"/delete_task/{task.id}")
 
-    assert response.status_code == 409
+    assert response.status_code == 303
 
-    saved_task = db.session.get(Task, task.id)
+    db.session.refresh(task)
 
-    assert saved_task is not None
+    assert task.is_deleted is True
+
+    saved_completion = db.session.execute(
+        db.select(TaskCompletion).where(TaskCompletion.task_id == task.id)
+    ).scalar_one()
+
+    assert saved_completion.points_awarded == 20
 
 
 def test_create_task_with_deadline(client, task_owner):
@@ -193,7 +229,7 @@ def test_create_task_with_deadline(client, task_owner):
             "description": "Finish before deadline",
             "difficulty": "medium",
             "priority": "high",
-            "deadline": "2026-11-30",
+            "due_date": "2026-11-30",
         },
     )
 
@@ -214,7 +250,7 @@ def test_create_task_rejects_invalid_deadline(client, task_owner):
             "description": "Invalid date test",
             "difficulty": "low",
             "priority": "low",
-            "deadline": "not-a-date",
+            "due_date": "not-a-date",
         },
     )
 
@@ -242,13 +278,14 @@ def test_edit_task_deadline(client, task_owner):
     db.session.commit()
 
     response = client.post(
-        f"/tasks/{task.id}/edit",
+        "/modify_task",
         data={
+            "task_id": task.id,
             "title": task.title,
             "description": task.description,
             "difficulty": "medium",
             "priority": "medium",
-            "deadline": "2026-12-05",
+            "due_date": "2026-12-05",
         },
     )
 
@@ -275,27 +312,28 @@ def test_remove_task_deadline(client, task_owner):
     db.session.commit()
 
     client.post(
-        f"/tasks/{task.id}/edit",
+        "/modify_task",
         data={
+            "task_id": task.id,
             "title": task.title,
             "description": task.description,
             "difficulty": "low",
             "priority": "low",
-            "deadline": "2026-12-10",
+            "due_date": "2026-12-10",
         },
     )
 
     response = client.post(
-        f"/tasks/{task.id}/edit",
+        "/modify_task",
         data={
+            "task_id": task.id,
             "title": task.title,
             "description": task.description,
             "difficulty": "low",
             "priority": "low",
-            "deadline": "",
+            "due_date": "",
         },
     )
-
     assert response.status_code == 302
 
     db.session.refresh(task)

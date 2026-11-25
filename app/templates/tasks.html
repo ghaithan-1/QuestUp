@@ -4,74 +4,29 @@
 <div class="eyebrow">MAKE IT HAPPEN</div><h1>Your <span class="gradient-text">quests</span></h1><p class="subheading">Organize what matters, one goal at a time.</p>
 <section class="panel wide">
     <div class="section-heading"><h2>Task manager</h2>
-        <a href="{{ url_for('pages.task_creation') }}" class="btn btn-small" title="Create a new task">+ New task</a>
+        <div class="actions task-actions">
+            <a href="{{ url_for('pages.task_archive') }}" class="btn btn-small btn-outline">Task archive</a>
+            <a href="{{ url_for('pages.task_creation') }}" class="btn btn-small" title="Create a new task">+ New task</a>
+        </div>
     </div>
+    {% for message in get_flashed_messages() %}<p role="status">{{ message }}</p>{% endfor %}
+    {% if goals %}
+    <h3>Long-term quests</h3>
+    {% for goal in goals %}
+    {% include "_goal_card.html" %}
+    {% endfor %}
+    <noscript><p>Enable JavaScript to complete subtasks from this page.</p></noscript>
+    {% endif %}
     {% if tasks %}
+    <h3>Other quests</h3>
     <div class="task-list">
         {% for task in tasks %}
-        <article class="task-card">
-            <div>
-                <div class="task-title">{{ task.title }}</div>
-                <div class="task-description">{{ task.description }}</div>
-                <div class="task-description">Difficulty: {{ {'low': 'Easy', 'medium': 'Medium', 'high': 'Hard'}[task.difficulty] }}</div>
-            </div>
-            {% if task.deadline %}
-                <div class="task-description">
-                    Due: {{ task.deadline.strftime('%B %d, %Y') }}
-                </div>
-            {% endif %}
-            <span class="priority-badge priority-{{ task.priority }}">{{ task.priority | capitalize }} priority</span>
-            <a
-                href="{{ url_for('tasks.edit_task', task_id=task.id) }}"
-                class="btn btn-small btn-outline"
-            >
-                Edit
-            </a>
-            {% if task.status == "pending" %}
-
-            <form
-                method="post"
-                action="{{ url_for('tasks.complete_task', task_id=task.id) }}"
-            >
-                <input
-                    type="hidden"
-                    name="csrf_token"
-                    value="{{ csrf_token() }}"
-                >
-
-                <button type="submit" class="btn btn-small">
-                    ✓ Complete
-                </button>
-            </form>
-
-            <form
-                method="post"
-                action="{{ url_for('tasks.delete_task', task_id=task.id) }}"
-                onsubmit="return confirm('Are you sure you want to delete this quest?');"
-            >
-                <input
-                    type="hidden"
-                    name="csrf_token"
-                    value="{{ csrf_token() }}"
-                >
-
-                <button type="submit" class="btn btn-small btn-outline">
-                    Delete
-                </button>
-            </form>
-
-        {% else %}
-
-    <span class="priority-badge">
-        ✓ Completed
-    </span>
-
-{% endif %}
-        </article>
+        {% include "_short_task_card.html" %}
         {% endfor %}
     </div>
-    {% else %}
-    <p class="empty">No quests yet. Create your first task to get started.</p>
+    {% elif not goals %}
+    <p class="empty">No active quests. Create a new task to get started.</p>
     {% endif %}
 </section>
+<script src="{{ url_for('static', filename='js/task_list.js') }}" defer></script>
 {% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Task Archive{% endblock %}
+{% block content %}
+<div class="eyebrow">WHAT YOU'VE DONE</div><h1>Your <span class="gradient-text">prior quests</span></h1><p class="subheading">Organize what matters, one goal at a time.</p>
+<section class="panel wide">
+    <div class="section-heading"><h2>Task Archive</h2>
+        <a href="{{ url_for('pages.tasks') }}">Back to tasks</a>
+    </div>
+    {% if tasks %}
+    <div class="task-list">
+        {% for task, completed_at in tasks %}
+        <article class="task-card">
+            <div>
+                <div class="task-title">{{ task.title }}</div>
+                <div class="task-description">{{ task.description }}</div>
+                {% if task.task_type == 'long' %}<div class="task-description">Long-term task</div>{% endif %}
+                {% if task.status == 'completed' %}<div class="task-description">Completed</div>{% endif %}
+                <div class="task-completion-date">{% if completed_at %}Completed on: {{ completed_at.strftime('%Y-%m-%d %H:%M') }} UTC{% else %}Completion date unavailable{% endif %}</div>
+                {% if task.task_type == 'short' %}<div class="task-description">Difficulty: {{ {'low': 'Easy', 'medium': 'Medium', 'high': 'Hard'}[task.difficulty] }}</div>{% endif %}
+                <a href="{{ url_for('tasks.modify_task', task_id=task.id) }}" class="btn btn-small" title="Modify this task">Modify</a>
+            </div>
+            <span class="priority-badge priority-{{ task.priority }}">{{ task.priority | capitalize }} priority</span>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty">No quests completed yet. Keep going to fill your archive!</p>
+    {% endif %}
+</section>
+{% endblock %}

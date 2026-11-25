@@ -626,6 +626,24 @@ p {
     resize: vertical;
 }
 
+.task-form .schedule-form input[type="checkbox"] {
+    width: auto;
+}
+
+.schedule-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.schedule-check[hidden] {
+    display: none;
+}
+
+.schedule-form fieldset {
+    margin-top: 12px;
+}
+
 .task-form .btn {
     justify-self: start;
     margin-top: 12px;
@@ -658,6 +676,10 @@ p {
 
 .task-card:hover {
     background: #FCFBFF;
+}
+
+.task-actions {
+    margin-top: 0;
 }
 
 .task-title {

@@ -19,11 +19,11 @@ within 2 seconds, at least 20 group members, and statistics updated after user a
 - Priority bonus: low 0, medium 5, high 10 (proposed).
 - Rank minimums: Beginner 0, Apprentice 100, Achiever 600,
   Expert 1000, Master 1750, Legend 3000
-- Parent goals award no additional points; subtasks award points once (proposed).
+- Long-term tasks award no additional points; short-term tasks award points on completion.
 - A daily streak qualifies when all tasks scheduled for that date are completed,
   with at least one task scheduled that day (proposed; timezone and overdue policy TBD).
 - Daily and weekly totals use the completion timestamp, not task creation date.
-- An individual task is completed only once; recurrence creates a new occurrence.
+- A one-time task is completed only once; recurring tasks have one completion per scheduled date.
 - A member may join a private group via code or an in-app invitation.
 - Email verification is deferred by explicit project decision (scope change).
 
