@@ -1,5 +1,168 @@
 {% extends "base.html" %}
+
 {% block title %}Progress{% endblock %}
+
 {% block content %}
-<div class="eyebrow">EVERY STEP COUNTS</div><h1>Level up <span class="gradient-text">your life</span></h1><p class="subheading">Track your XP, ranks, streaks, and achievements.</p><section class="panel wide"><h2>Progress & badges</h2><p class="empty">Live progression data will be connected on Day 3.</p></section>
+
+<div class="eyebrow">EVERY STEP COUNTS</div>
+
+<h1>
+    Your <span class="gradient-text">progress</span>
+</h1>
+
+<p class="subheading">
+    Every completed quest brings you closer to your next milestone.
+</p>
+
+<!-- CURRENT RANK -->
+<section class="panel wide progress-overview">
+
+    <div class="progress-overview-header">
+
+        <div>
+            <div class="eyebrow">CURRENT RANK</div>
+
+            <h2 class="progress-current-rank">
+                {{ rank_info.rank }}
+            </h2>
+
+            <p class="progress-total-xp">
+                {{ rank_info.total_xp }} lifetime XP
+            </p>
+        </div>
+
+        <div class="progress-rank-icon">
+            ★
+        </div>
+
+    </div>
+
+    {% if rank_info.is_max_rank %}
+
+        <p class="progress-milestone-message">
+            You've reached Legend, the highest QuestUp rank!
+        </p>
+
+    {% else %}
+
+        <div class="progress-next-rank">
+
+            <span>
+                Progress toward {{ rank_info.next_rank }}
+            </span>
+
+            <strong>
+                {{ rank_info.xp_remaining }} XP remaining
+            </strong>
+
+        </div>
+
+    {% endif %}
+
+    <div
+        class="xp-progress-track"
+        role="progressbar"
+        aria-label="Rank progression"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="{{ rank_info.progress_percent }}"
+    >
+        <div
+            class="xp-progress-fill"
+            style="width: {{ rank_info.progress_percent }}%;"
+        ></div>
+    </div>
+
+    <div class="progression-footer">
+
+        <span>{{ rank_info.rank }}</span>
+
+        {% if rank_info.is_max_rank %}
+            <span>Maximum rank</span>
+        {% else %}
+            <span>{{ rank_info.next_rank }}</span>
+        {% endif %}
+
+    </div>
+
+</section>
+
+
+<!-- RANK ROADMAP -->
+<section class="panel wide rank-roadmap-panel">
+
+    <div class="section-heading">
+        <div>
+            <div class="eyebrow">YOUR JOURNEY</div>
+
+            <h2>Rank roadmap</h2>
+
+            <p class="rank-roadmap-description">
+                Earn XP by completing quests to unlock new ranks.
+            </p>
+        </div>
+    </div>
+
+    <div class="rank-roadmap">
+
+        {% for rank_name, required_xp in ranks %}
+
+            {% set unlocked = rank_info.total_xp >= required_xp %}
+            {% set current = rank_info.rank == rank_name %}
+
+            <div class="rank-roadmap-item
+                {% if unlocked %}rank-unlocked{% endif %}
+                {% if current %}rank-current{% endif %}
+            ">
+
+                <div class="rank-roadmap-marker">
+
+                    {% if unlocked %}
+                        ✓
+                    {% else %}
+                        {{ loop.index }}
+                    {% endif %}
+
+                </div>
+
+                <div class="rank-roadmap-content">
+
+                    <div class="rank-roadmap-details">
+
+                        <div>
+                            <h3>{{ rank_name }}</h3>
+
+                            <span class="rank-roadmap-xp">
+                                {{ required_xp }} XP required
+                            </span>
+                        </div>
+
+                        {% if current %}
+                            <span class="rank-status current">
+                                Current rank
+                            </span>
+
+                        {% elif unlocked %}
+                            <span class="rank-status unlocked">
+                                Unlocked
+                            </span>
+
+                        {% else %}
+                            <span class="rank-status locked">
+                                Locked
+                            </span>
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
 {% endblock %}

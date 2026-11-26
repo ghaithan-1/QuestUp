@@ -7,6 +7,8 @@ from app.extensions import db
 from app.models import Task, TaskCompletion
 from app.routes.tasks import available_goals
 from app.scheduling import is_recurring_today
+from app.services.progression import get_user_lifetime_xp
+from app.services.ranking import RANK_THRESHOLDS, calculate_rank
 
 bp = Blueprint("pages", __name__)
 
@@ -61,11 +63,17 @@ def dashboard():
             TaskCompletion.user_id == current_user.id
         )
     )
+    rank_info = calculate_rank(lifetime_xp)
     goals = goal_summaries(available_goals())
     local_date = request.args.get("date")
     if local_date is None:
         return render_template(
-            "dashboard.html", user=current_user, today=None, lifetime_xp=lifetime_xp, goals=goals
+            "dashboard.html",
+            user=current_user,
+            today=None,
+            lifetime_xp=lifetime_xp,
+            rank_info=rank_info,
+            goals=goals,
         )
 
     try:
@@ -120,6 +128,7 @@ def dashboard():
         missing_start=missing_start,
         lifetime_xp=lifetime_xp,
         goals=goals,
+        rank_info=rank_info,
     )
 
 
@@ -177,7 +186,16 @@ def task_archive():
 @bp.get("/progress")
 @login_required
 def progress():
-    return render_template("progress.html", user=current_user)
+    lifetime_xp = get_user_lifetime_xp(current_user.id)
+
+    rank_info = calculate_rank(lifetime_xp)
+
+    return render_template(
+        "progress.html",
+        user=current_user,
+        rank_info=rank_info,
+        ranks=RANK_THRESHOLDS,
+    )
 
 
 @bp.get("/groups")

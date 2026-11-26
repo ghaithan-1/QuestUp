@@ -8,15 +8,91 @@
         <span>Lifetime XP</span>
         <strong>{{ lifetime_xp }}</strong>
     </article>
-    <article class="panel stat"><span>Current rank</span>
-        <strong>—</strong>
-        <small>Connects on Day 3</small>
+    <article class="panel stat rank-stat">
+        <span>Current rank</span>
+
+        <strong class="rank-name">
+            {{ rank_info.rank }}
+        </strong>
+
+        {% if rank_info.is_max_rank %}
+            <small>Maximum rank achieved!</small>
+        {% else %}
+            <small>
+                Next: {{ rank_info.next_rank }}
+            </small>
+        {% endif %}
     </article>
     <article class="panel stat">
         <span>Daily streak</span>
         <strong>—</strong>
         <small>Connects on Day 3</small>
     </article>
+</section>
+<section class="panel wide progression-panel">
+
+    <div class="section-heading">
+        <div>
+            <div class="eyebrow">YOUR PROGRESSION</div>
+            <h2>Keep leveling up!</h2>
+        </div>
+
+        <span class="rank-badge">
+            {{ rank_info.rank }}
+        </span>
+    </div>
+
+    <div class="progression-details">
+
+        <div class="progression-xp">
+            <strong>{{ rank_info.total_xp }} XP</strong>
+            <span>Total experience earned</span>
+        </div>
+
+        {% if not rank_info.is_max_rank %}
+
+            <div class="progression-next">
+                <strong>{{ rank_info.xp_remaining }} XP</strong>
+                <span>Until {{ rank_info.next_rank }}</span>
+            </div>
+
+        {% else %}
+
+            <div class="progression-next">
+                <strong>Legend achieved!</strong>
+                <span>You've reached the highest rank.</span>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+    <div
+        class="xp-progress-track"
+        role="progressbar"
+        aria-label="XP progress toward next rank"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="{{ rank_info.progress_percent }}"
+    >
+        <div
+            class="xp-progress-fill"
+            style="width: {{ rank_info.progress_percent }}%;"
+        ></div>
+    </div>
+
+    <div class="progression-footer">
+
+        <span>{{ rank_info.rank }}</span>
+
+        {% if rank_info.is_max_rank %}
+            <span>Maximum rank</span>
+        {% else %}
+            <span>{{ rank_info.next_rank }}</span>
+        {% endif %}
+
+    </div>
+
 </section>
 <section class="panel wide">
     <div class="section-heading"><h2>Long-term quests</h2><a href="{{ url_for('pages.tasks') }}">View tasks →</a></div>
