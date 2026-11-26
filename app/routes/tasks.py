@@ -10,6 +10,7 @@ from app.extensions import db
 from app.models import Task, TaskCompletion
 from app.scheduling import WEEKDAYS, is_recurring_today, parse_date
 from app.services.scoring import calculate_task_points
+from app.services.streaks import lock_and_advance, record_completion
 
 bp = Blueprint("tasks", __name__)
 
@@ -118,6 +119,7 @@ def create_task():
     task_id = request.form.get("task_id")
     if task_id:
         return redirect(url_for("tasks.modify_task", task_id=task_id))
+    lock_and_advance(current_user._get_current_object())
     title = request.form.get("title", "").strip()
     description = request.form.get("description", "").strip()
     priority = request.form.get("priority", "")
@@ -160,6 +162,7 @@ def create_task():
 @bp.post("/complete_task/<int:task_id>")
 @login_required
 def complete_task(task_id):
+    lock_and_advance(current_user._get_current_object())
     task = Task.query.filter_by(
         id=task_id, user_id=current_user.id, is_deleted=False
     ).first_or_404()
@@ -215,6 +218,7 @@ def complete_task(task_id):
             ),
         )
     )
+    record_completion(current_user)
     try:
         db.session.commit()
     except IntegrityError as error:
@@ -245,6 +249,7 @@ def complete_task(task_id):
 @bp.post("/complete_goal/<int:task_id>")
 @login_required
 def complete_goal(task_id):
+    lock_and_advance(current_user._get_current_object())
     goal = db.session.execute(
         db.select(Task)
         .where(
@@ -310,6 +315,7 @@ def complete_goal(task_id):
         .values(status="completed")
     )
     db.session.add(TaskCompletion(task_id=task_id, user_id=current_user.id, points_awarded=0))
+    record_completion(current_user)
     db.session.commit()
     flash("Long-term quest completed.")
     return redirect(destination, code=303)
@@ -318,6 +324,8 @@ def complete_goal(task_id):
 @bp.route("/modify_task", methods=["GET", "POST"])
 @login_required
 def modify_task():
+    if request.method == "POST":
+        lock_and_advance(current_user._get_current_object())
     task_id = (request.args if request.method == "GET" else request.form).get("task_id", type=int)
     if task_id is None:
         abort(404)
@@ -379,6 +387,7 @@ def confirm_delete_task(task_id):
 @bp.post("/delete_task/<int:task_id>")
 @login_required
 def delete_task(task_id):
+    lock_and_advance(current_user._get_current_object())
     task = db.session.execute(
         db.select(Task)
         .where(Task.id == task_id, Task.user_id == current_user.id, Task.is_deleted.is_(False))

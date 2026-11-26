@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="QuestUp: turn daily goals into meaningful progress.">
+  {% if current_user.is_authenticated and not current_user.streak_timezone %}
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <script src="{{ url_for('static', filename='js/streak_timezone.js') }}" data-streak-url="{{ url_for('pages.streak_timezone') }}" defer></script>
+  {% endif %}
   <title>{% block title %}QuestUp{% endblock %} · QuestUp</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
@@ -29,7 +33,13 @@
       </a>
     {% endif %}
   </header>
-  <main class="container">{% block content %}{% endblock %}</main>
+  <main class="container">
+    {% if current_user.is_authenticated and not current_user.streak_timezone %}
+    <p id="streak-setup-status" role="alert"></p>
+    <noscript><p>Enable JavaScript to start tracking your daily streak.</p></noscript>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
   <footer class="footer">QuestUp · CIS 553 Software Engineering · Foundation preview</footer>
 </body>
 </html>

@@ -69,6 +69,12 @@ are stopped when the long-term task is completed. Long-term tasks award no extra
 Tasks can be deleted from the modify page after confirmation. Deleting a long-term
 task also deletes its subtasks. Deleted tasks disappear from the task manager,
 dashboard, and archive, but their completion records and earned XP are retained.
+Daily streaks increase once per day when any task is completed. A scheduled day
+without a completion resets the streak at midnight; a day with no scheduled tasks
+is a break day. Deleting or rescheduling the last task makes an unfinished day a
+break day, while completed days keep their credit. Tracking starts when the browser
+timezone is first detected; past streaks are not reconstructed. The saved timezone
+remains fixed if the user later travels. JavaScript is required for initial setup.
 
 ## Local Development Setup
 

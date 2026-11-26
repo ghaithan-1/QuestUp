@@ -20,8 +20,11 @@ within 2 seconds, at least 20 group members, and statistics updated after user a
 - Rank minimums: Beginner 0, Apprentice 100, Achiever 600,
   Expert 1000, Master 1750, Legend 3000
 - Long-term tasks award no additional points; short-term tasks award points on completion.
-- A daily streak qualifies when all tasks scheduled for that date are completed,
-  with at least one task scheduled that day (proposed; timezone and overdue policy TBD).
+- A daily streak increases once on a day when at least one task is completed. A day
+  with scheduled tasks and no completion breaks the streak at local midnight;
+  a day with no scheduled tasks is a break day. Deleting or rescheduling the
+  last scheduled task makes an unfinished day a break day; completed days retain credit.
+  Streaks start when the browser timezone is first saved, without reconstructing history.
 - Daily and weekly totals use the completion timestamp, not task creation date.
 - A one-time task is completed only once; recurring tasks have one completion per scheduled date.
 - A member may join a private group via code or an in-app invitation.
