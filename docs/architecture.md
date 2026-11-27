@@ -39,4 +39,5 @@ the tasks page lists only tasks owned by the current user.
   subtask exists and all one-time subtasks are complete. Completing it stops its
   recurring subtasks without awarding XP for stopping them.
 - Unique constraints prevent duplicate recurring occurrences and duplicate group membership.
-- Group leaderboards must aggregate points and never expose private task details.
+- Group leaderboards show members' lifetime completion points, including points
+  earned before joining, and never expose private task details.

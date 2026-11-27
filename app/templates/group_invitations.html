@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Group Invitations{% endblock %}
+{% block content %}
+<div class="eyebrow">BETTER TOGETHER</div>
+<h1>Group <span class="gradient-text">Invitations</span></h1>
+<p class="subheading">Manage your pending group invitations.</p>
+<section class="panel wide">
+    <h2>Join a Group</h2>
+    <form method="post" action="{{ url_for('pages.join_group') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if error %}
+        <p class="error">{{ error }}</p>
+        {% endif %}
+        <label for="invite_code">Invite Code</label>
+        <input type="text" id="invite_code" name="invite_code" required>
+        <button type="submit" class="btn">Join</button>
+    </form>
+    {% if error %}
+    <p class="error">{{ error }}</p>
+    {% endif %}
+</section>
+
+<section class="panel wide">
+
+    <h2>Pending Invitations</h2>
+
+    {% if invitations %}
+
+        <div class="task-list">
+
+            {% for invitation, group_name in invitations %}
+
+               <div class="panel group-invitation-card">
+
+                    <h3>{{ group_name }}</h3>
+
+                    <p>
+                        You've been invited to join this group.
+                    </p>
+
+                    <div class="group-invitation-actions">
+
+                        <!-- ACCEPT INVITATION -->
+                        <form
+                            method="post"
+                            action="{{ url_for('pages.respond_group_invitation') }}"
+                        >
+
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="{{ csrf_token() }}"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="invitation_id"
+                                value="{{ invitation.id }}"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="action"
+                                value="accept"
+                            >
+
+                            <button type="submit" class="btn">
+                                Accept
+                            </button>
+
+                        </form>
+
+                        <!-- DECLINE INVITATION -->
+                        <form
+                            method="post"
+                            action="{{ url_for('pages.respond_group_invitation') }}"
+                        >
+
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="{{ csrf_token() }}"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="invitation_id"
+                                value="{{ invitation.id }}"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="action"
+                                value="decline"
+                            >
+
+                            <button type="submit" class="btn btn-outline">
+                                Decline
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <p class="empty">
+            You have no pending group invitations.
+        </p>
+
+    {% endif %}
+
+</section>
+{% endblock %}

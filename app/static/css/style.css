@@ -763,7 +763,13 @@ p {
     margin-bottom: 10px;
 }
 
-/* FUTURE LEADERBOARD COMPONENTS */
+/* LEADERBOARD COMPONENTS */
+
+.group-leaderboard {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
 
 .leaderboard-row {
     display: flex;
@@ -779,6 +785,12 @@ p {
 
 .leaderboard-row:last-child {
     border-bottom: none;
+}
+
+.group-leaderboard .leaderboard-row strong {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .leaderboard-rank {
@@ -1376,5 +1388,137 @@ p {
     .progress-next-rank {
         align-items: flex-start;
         flex-direction: column;
+    }
+}
+/* =========================================
+   QUESTUP - GROUP INVITATIONS
+   ========================================= */
+
+.group-invite-section {
+    margin: 24px 0;
+    padding: 24px;
+
+    background: #F9FAFD;
+    border: 1px solid #E7EAF0;
+    border-radius: 18px;
+}
+
+.group-invite-section h2 {
+    margin-top: 0;
+}
+
+.group-invite-section p {
+    color: #7B8499;
+    font-size: 0.9rem;
+}
+
+.group-invite-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    margin-top: 20px;
+}
+
+.group-invite-form label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #20283D;
+}
+
+.group-invite-form input[type="text"] {
+    width: 100%;
+    padding: 13px 15px;
+
+    border: 1px solid #DEE3EC;
+    border-radius: 12px;
+
+    background: white;
+    color: #20283D;
+}
+
+.group-invite-form .btn {
+    align-self: flex-start;
+}
+
+.group-invite-code {
+    margin-top: 24px;
+    padding-top: 20px;
+
+    border-top: 1px solid #E7EAF0;
+}
+
+.group-invite-code h3 {
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+}
+
+.group-invite-code p {
+    padding: 12px 16px;
+
+    background: #F0EBFF;
+    color: #7657DC;
+
+    border-radius: 10px;
+
+    font-family: monospace;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+    .group-invite-section {
+        padding: 18px;
+    }
+
+    .group-invite-form .btn {
+        width: 100%;
+    }
+}
+/* =========================================
+   GROUP INVITATION ACTIONS
+   ========================================= */
+
+.group-invitation-card {
+    padding: 24px;
+    border-radius: 18px;
+}
+
+.group-invitation-card h3 {
+    margin-top: 0;
+    margin-bottom: 8px;
+}
+
+.group-invitation-card p {
+    margin-bottom: 18px;
+    color: #7B8499;
+}
+
+.group-invitation-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.group-invitation-actions form {
+    margin: 0;
+}
+
+.group-invitation-actions .btn {
+    min-width: 110px;
+}
+
+@media (max-width: 600px) {
+    .group-invitation-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .group-invitation-actions form {
+        width: 100%;
+    }
+
+    .group-invitation-actions .btn {
+        width: 100%;
     }
 }

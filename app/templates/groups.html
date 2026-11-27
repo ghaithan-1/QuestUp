@@ -1,5 +1,23 @@
 {% extends "base.html" %}
 {% block title %}Groups{% endblock %}
 {% block content %}
-<div class="eyebrow">BETTER TOGETHER</div><h1>Find your <span class="gradient-text">people</span></h1><p class="subheading">Private groups, friendly leaderboards, and accountability.</p><section class="panel wide"><h2>Your groups</h2><p class="empty">Group invitations and leaderboards will be connected on Day 4.</p></section>
+<div class="eyebrow">BETTER TOGETHER</div>
+<h1>Find your <span class="gradient-text">people</span></h1>
+<p class="subheading">Private groups, friendly leaderboards, and accountability.</p>
+<section class="panel wide">
+    <h2>Your groups</h2>
+    <div class="actions group-actions">
+        <a href="{{ url_for('pages.group_creation') }}" class="btn btn-small" title="Create a new group">+ New group</a>
+        <a href="{{ url_for('pages.group_invitations') }}" class="btn btn-small btn-outline" title="View group invitations">Join a group</a>
+    </div>
+    {% if groups %}
+    <ul>
+        {% for group in groups %}
+        <li><a href="{{ url_for('pages.group_detail', group_id=group.id) }}">{{ group.name }}</a></li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">You have not joined any groups yet.</p>
+    {% endif %}
+</section>
 {% endblock %}
