@@ -1,11 +1,12 @@
 from datetime import date
+from secrets import token_urlsafe
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from flask import Blueprint, abort, jsonify, render_template, request
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.extensions import db
-from app.models import Task, TaskCompletion
+from app.models import Group, GroupMember, Task, TaskCompletion, User
 from app.routes.tasks import available_goals
 from app.scheduling import is_recurring_today
 from app.services import streaks
@@ -236,7 +237,112 @@ def progress():
 @bp.get("/groups")
 @login_required
 def groups():
-    return render_template("groups.html", user=current_user)
+    user_groups = (
+        db.session.execute(
+            db.select(Group)
+            .join(GroupMember, GroupMember.group_id == Group.id)
+            .where(GroupMember.user_id == current_user.id)
+            .order_by(Group.name, Group.id)
+        )
+        .scalars()
+        .all()
+    )
+    return render_template("groups.html", user=current_user, groups=user_groups)
+
+
+@bp.get("/group/<int:group_id>")
+@login_required
+def group_detail(group_id):
+    group = db.session.execute(
+        db.select(Group)
+        .join(GroupMember, GroupMember.group_id == Group.id)
+        .where(Group.id == group_id, GroupMember.user_id == current_user.id)
+    ).scalar_one_or_none()
+    if group is None:
+        abort(404)
+    total_xp = db.func.coalesce(db.func.sum(TaskCompletion.points_awarded), 0).label("total_xp")
+    members = db.session.execute(
+        db.select(User.username, total_xp)
+        .select_from(GroupMember)
+        .join(User, User.id == GroupMember.user_id)
+        .outerjoin(TaskCompletion, TaskCompletion.user_id == User.id)
+        .where(GroupMember.group_id == group.id)
+        .group_by(User.id, User.username)
+        .order_by(total_xp.desc(), User.username, User.id)
+    ).all()
+    return render_template("group_detail.html", user=current_user, group=group, members=members)
+
+
+@bp.get("/group_creation")
+@login_required
+def group_creation():
+    return render_template("group_creation.html", user=current_user)
+
+
+@bp.get("/group_invitations")
+@login_required
+def group_invitations():
+    return render_template("group_invitations.html", user=current_user)
+
+
+@bp.post("/create_group")
+@login_required
+def create_group():
+    group_name = request.form.get("group_name", "").strip()
+    if not group_name or len(group_name) > 100:
+        return render_template(
+            "group_creation.html",
+            user=current_user,
+            error="Enter a group name of up to 100 characters.",
+        ), 400
+    new_group = Group(name=group_name, owner_id=current_user.id, invite_code=token_urlsafe(24))
+    db.session.add(new_group)
+    db.session.flush()
+    db.session.add(GroupMember(group_id=new_group.id, user_id=current_user.id))
+    db.session.commit()
+    return redirect(url_for("pages.group_detail", group_id=new_group.id))
+
+
+@bp.post("/join_group")
+@login_required
+def join_group():
+    invite_code = request.form.get("invite_code", "").strip()
+    group = db.session.execute(
+        db.select(Group).where(Group.invite_code == invite_code)
+    ).scalar_one_or_none()
+    if group is None:
+        return render_template(
+            "group_invitations.html",
+            user=current_user,
+            error="Invalid invite code.",
+        ), 400
+    if not db.session.execute(
+        db.select(GroupMember).where(
+            GroupMember.group_id == group.id, GroupMember.user_id == current_user.id
+        )
+    ).scalar_one_or_none():
+        db.session.add(GroupMember(group_id=group.id, user_id=current_user.id))
+        db.session.commit()
+    return redirect(url_for("pages.group_detail", group_id=group.id))
+
+
+@bp.post("/leave_group")
+@login_required
+def leave_group():
+    group_id = request.form.get("group_id", type=int)
+    result = db.session.execute(
+        db.select(GroupMember, Group)
+        .join(Group, Group.id == GroupMember.group_id)
+        .where(GroupMember.group_id == group_id, GroupMember.user_id == current_user.id)
+    ).one_or_none()
+    if result:
+        membership, group = result
+        if group.owner_id == current_user.id:
+            flash("Owners cannot leave their group.")
+            return redirect(url_for("pages.group_detail", group_id=group_id), code=303)
+        db.session.delete(membership)
+        db.session.commit()
+    return redirect(url_for("pages.groups"))
 
 
 @bp.get("/task_creation")

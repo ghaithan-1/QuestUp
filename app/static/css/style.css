@@ -763,7 +763,13 @@ p {
     margin-bottom: 10px;
 }
 
-/* FUTURE LEADERBOARD COMPONENTS */
+/* LEADERBOARD COMPONENTS */
+
+.group-leaderboard {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
 
 .leaderboard-row {
     display: flex;
@@ -779,6 +785,12 @@ p {
 
 .leaderboard-row:last-child {
     border-bottom: none;
+}
+
+.group-leaderboard .leaderboard-row strong {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .leaderboard-rank {

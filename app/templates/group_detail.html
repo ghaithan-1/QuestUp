@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }}{% endblock %}
+{% block content %}
+<div class="eyebrow">YOUR GROUP</div>
+<h1>{{ group.name }}</h1>
+<section class="panel wide">
+    {% for message in get_flashed_messages() %}<p role="status">{{ message }}</p>{% endfor %}
+    {% if group.owner_id == current_user.id %}
+    <h2>Invite code</h2>
+    <p>{{ group.invite_code }}</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('pages.leave_group') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="group_id" value="{{ group.id }}">
+        <button type="submit" class="btn btn-outline"{% if group.owner_id == current_user.id %} disabled{% endif %}>Leave Group</button>
+    </form>
+    {% if group.owner_id == current_user.id %}<p>Owners cannot leave their group.</p>{% endif %}
+    <a href="{{ url_for('pages.groups') }}">Back to groups</a>
+</section>
+<section class="panel wide">
+    <h2>Group leaderboard</h2>
+    <p>Members ranked by lifetime XP.</p>
+    <ol class="group-leaderboard">
+        {% for member in members %}
+        <li class="leaderboard-row">
+            <span class="leaderboard-rank" aria-hidden="true">{{ loop.index }}</span>
+            <strong>{{ member.username }}</strong>
+            <span class="leaderboard-points">{{ member.total_xp }} XP</span>
+        </li>
+        {% endfor %}
+    </ol>
+</section>
+{% endblock %}

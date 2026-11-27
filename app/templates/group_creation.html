@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Group Creation{% endblock %}
+{% block content %}
+<div class="eyebrow">BETTER TOGETHER</div>
+<h1>Create a <span class="gradient-text">Group</span></h1>
+<p class="subheading">Start a new private group to collaborate and compete with friends.</p>
+<section class="panel wide">
+    <h2>New Group</h2>
+    <form method="post" action="{{ url_for('pages.create_group') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+        <label for="group_name">Group Name</label>
+        <input type="text" id="group_name" name="group_name" maxlength="100" value="{{ request.form.get('group_name', '') }}" required>
+        <button type="submit" class="btn">Create Group</button>
+    </form>
+</section>
+{% endblock %}
