@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Group Page</h1>
+<section class="panel wide">
+    <h2>Group Details</h2>
+    <p>Group Name: {{ group.name }}</p>
+    <p>Invite Code: {{ group.invite_code }}</p>
+    <form method="post" action="{{ url_for('pages.leave_group') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="group_id" value="{{ group.id }}">
+        <button type="submit" class="btn btn-outline">Leave Group</button>
+    </form>
+</section>
+<section class="panel wide">
+    <h2>Group Members</h2>
+    <ul>
+        {% for member in group.members %}
+        <li>{{ member.user.username }}</li>
+        {% endfor %}
+    </ul>
+</section>
+<section class="panel wide">
+    <h2>Group Owner</h2>
+    <p>{{ group.owner.username }}</p>
+</section>
+{% endblock %}

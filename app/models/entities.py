@@ -107,7 +107,17 @@ class GroupMember(db.Model):
 class GroupInvitation(db.Model):
     __tablename__ = "group_invitations"
     __table_args__ = (
-        CheckConstraint("status IN ('pending','accepted','declined')", name="ck_invite_status"),
+        CheckConstraint(
+            "status IN ('pending','accepted','declined')",
+            name="ck_invite_status",
+        ),
+        db.Index(
+            "uq_pending_group_invitation",
+            "group_id",
+            "invited_user_id",
+            unique=True,
+            sqlite_where=db.text("status = 'pending'"),
+        ),
     )
     id = db.Column(db.Integer, primary_key=True)
     group_id = db.Column(db.Integer, db.ForeignKey("groups.id"), nullable=False)

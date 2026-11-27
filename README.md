@@ -78,6 +78,10 @@ remains fixed if the user later travels. JavaScript is required for initial setu
 The progress page shows permanent badges for streaks of 3, 5, 10, 25, and 100 days.
 Existing stored streak counts receive applicable badges when the migration is applied;
 older streaks that have already reset cannot be reconstructed.
+Signed-in users can create private groups by name. The owner is added as a member
+and can view the group's invite code. Members can leave groups; owners cannot leave
+their own groups. Group pages show members ranked by lifetime XP, including XP earned
+before joining the group.
 
 ## Local Development Setup
 
