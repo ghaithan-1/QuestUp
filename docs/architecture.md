@@ -24,7 +24,9 @@ the tasks page lists only tasks owned by the current user.
   Completed days keep their credit even if their tasks are subsequently deleted.
   The initially detected timezone remains fixed if the user later travels.
 - Group has a creator, many GroupMember records, and GroupInvitation records.
-- Badge achievements attach through UserBadge.
+- Badge achievements attach through UserBadge. Reaching a streak milestone awards
+  its badge in the completion transaction; resetting a streak never removes an award.
+  The streak badge migration backfills milestones from each user's stored streak count.
 
 ## Security and correctness decisions
 

@@ -9,6 +9,7 @@ from app.models import Task, TaskCompletion
 from app.routes.tasks import available_goals
 from app.scheduling import is_recurring_today
 from app.services import streaks
+from app.services.badges import get_streak_badges
 from app.services.progression import get_user_lifetime_xp
 from app.services.ranking import RANK_THRESHOLDS, calculate_rank
 from app.services.streaks import lock_and_advance
@@ -228,6 +229,7 @@ def progress():
         user=current_user,
         rank_info=rank_info,
         ranks=RANK_THRESHOLDS,
+        streak_badges=get_streak_badges(current_user.id),
     )
 
 

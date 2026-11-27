@@ -75,6 +75,9 @@ is a break day. Deleting or rescheduling the last task makes an unfinished day a
 break day, while completed days keep their credit. Tracking starts when the browser
 timezone is first detected; past streaks are not reconstructed. The saved timezone
 remains fixed if the user later travels. JavaScript is required for initial setup.
+The progress page shows permanent badges for streaks of 3, 5, 10, 25, and 100 days.
+Existing stored streak counts receive applicable badges when the migration is applied;
+older streaks that have already reset cannot be reconstructed.
 
 ## Local Development Setup
 

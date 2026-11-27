@@ -25,6 +25,9 @@ within 2 seconds, at least 20 group members, and statistics updated after user a
   a day with no scheduled tasks is a break day. Deleting or rescheduling the
   last scheduled task makes an unfinished day a break day; completed days retain credit.
   Streaks start when the browser timezone is first saved, without reconstructing history.
+- Permanent streak badges are awarded at 3, 5, 10, 25, and 100 streak days.
+  Existing stored streaks receive any corresponding badges when the migration runs;
+  previously lost streaks cannot be reconstructed.
 - Daily and weekly totals use the completion timestamp, not task creation date.
 - A one-time task is completed only once; recurring tasks have one completion per scheduled date.
 - A member may join a private group via code or an in-app invitation.

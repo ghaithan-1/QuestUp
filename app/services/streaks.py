@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from app.extensions import db
 from app.models import Task, User
 from app.scheduling import is_recurring_today
+from app.services.badges import award_streak_badges
 
 
 def local_today(user):
@@ -72,3 +73,4 @@ def record_completion(user):
     if user.streak_timezone is not None and not user.streak_completed_today:
         user.streak_count += 1
         user.streak_completed_today = True
+        award_streak_badges(user)

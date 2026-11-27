@@ -3,7 +3,7 @@ from datetime import date, datetime, timezone
 import pytest
 
 from app.extensions import db
-from app.models import Task, User
+from app.models import Badge, Task, TaskCompletion, User, UserBadge
 from app.services import streaks
 
 
@@ -160,3 +160,69 @@ def test_local_day_uses_saved_timezone(monkeypatch):
     monkeypatch.setattr(streaks, "datetime", FixedDatetime)
     user = User(streak_timezone="America/New_York")
     assert streaks.local_today(user) == date(2026, 3, 1)
+
+
+@pytest.mark.parametrize("milestone", [3, 5, 10, 25, 100])
+def test_streak_milestones_award_each_eligible_badge_once(client, setup_streak, milestone):
+    user, _ = setup_streak
+    user.streak_count = milestone - 1
+    db.session.commit()
+    task = create_task(client, is_recurring="on", recurrence="daily")
+    for _ in range(2):
+        assert client.post(f"/complete_task/{task.id}", data={"date": "2026-03-01"}).status_code == 303
+    awards = db.session.execute(
+        db.select(Badge.milestone)
+        .join(UserBadge, UserBadge.badge_id == Badge.id)
+        .where(UserBadge.user_id == user.id)
+        .order_by(Badge.milestone)
+    ).scalars().all()
+    assert awards == [level for level in (3, 5, 10, 25, 100) if level <= milestone]
+
+
+def test_badges_remain_earned_after_streak_reset_and_are_private(client, setup_streak):
+    user, clock = setup_streak
+    task = create_task(client, is_recurring="on", recurrence="daily")
+    for day in (1, 2, 3):
+        clock[0] = date(2026, 3, day)
+        assert client.post(f"/complete_task/{task.id}", data={"date": clock[0].isoformat()}).status_code == 303
+    clock[0] = date(2026, 3, 5)
+    client.get("/dashboard")
+    assert user.streak_count == 0
+    page = client.get("/progress").get_data(as_text=True)
+    assert "3-day streak" in page
+    assert page.count(">Earned</span>") == 1
+    assert page.count(">Locked</span>") == 4
+    assert db.session.scalar(
+        db.select(db.func.count()).select_from(UserBadge).where(UserBadge.user_id == user.id)
+    ) == 1
+
+    other = User(username="other", email="other@example.com")
+    other.set_password("example-password-for-testing")
+    db.session.add(other)
+    db.session.commit()
+    assert client.post("/logout").status_code == 302
+    assert client.post(
+        "/login", data={"email": other.email, "password": "example-password-for-testing"}
+    ).status_code == 302
+    other_page = client.get("/progress").get_data(as_text=True)
+    assert ">Earned</span>" not in other_page
+    assert other_page.count(">Locked</span>") == 5
+
+
+def test_duplicate_recurring_completion_does_not_award_badge(client, setup_streak):
+    user, clock = setup_streak
+    task = create_task(client, is_recurring="on", recurrence="daily")
+    user.streak_count = 2
+    db.session.add(
+        TaskCompletion(
+            user_id=user.id,
+            task_id=task.id,
+            occurrence_date=clock[0],
+            points_awarded=10,
+        )
+    )
+    db.session.commit()
+    assert client.post(f"/complete_task/{task.id}", data={"date": "2026-03-01"}).status_code == 303
+    db.session.refresh(user)
+    assert user.streak_count == 2
+    assert db.session.scalar(db.select(db.func.count()).select_from(UserBadge)) == 0
