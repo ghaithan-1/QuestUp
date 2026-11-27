@@ -35,9 +35,11 @@ def test_streak_counts_once_per_completed_day_and_survives_break_days(client, se
     second = create_task(client, title="Second", due_date="2026-03-01")
     assert b"Complete a task by midnight" in client.get("/dashboard").data
     for task in (first, second):
-        assert client.post(f"/complete_task/{task.id}", data={"date": "2026-03-01"}).status_code == 303
+        assert (
+            client.post(f"/complete_task/{task.id}", data={"date": "2026-03-01"}).status_code == 303
+        )
     assert user.streak_count == 1
-    assert b'data-streak-count>1</strong>' in client.get("/dashboard").data
+    assert b"data-streak-count>1</strong>" in client.get("/dashboard").data
     assert b"Safe today" in client.get("/dashboard").data
 
     clock[0] = date(2026, 3, 4)
@@ -71,17 +73,20 @@ def test_removing_last_task_makes_break_day(client, setup_streak, action):
     if action == "delete":
         assert client.post(f"/delete_task/{task.id}").status_code == 303
     else:
-        assert client.post(
-            "/modify_task",
-            data={
-                "task_id": task.id,
-                "title": task.title,
-                "description": "Details",
-                "priority": "low",
-                "difficulty": "low",
-                "due_date": "2026-03-05",
-            },
-        ).status_code == 302
+        assert (
+            client.post(
+                "/modify_task",
+                data={
+                    "task_id": task.id,
+                    "title": task.title,
+                    "description": "Details",
+                    "priority": "low",
+                    "difficulty": "low",
+                    "due_date": "2026-03-05",
+                },
+            ).status_code
+            == 302
+        )
     clock[0] = date(2026, 3, 3)
     client.get("/dashboard")
     assert user.streak_count == 1
@@ -169,13 +174,19 @@ def test_streak_milestones_award_each_eligible_badge_once(client, setup_streak, 
     db.session.commit()
     task = create_task(client, is_recurring="on", recurrence="daily")
     for _ in range(2):
-        assert client.post(f"/complete_task/{task.id}", data={"date": "2026-03-01"}).status_code == 303
-    awards = db.session.execute(
-        db.select(Badge.milestone)
-        .join(UserBadge, UserBadge.badge_id == Badge.id)
-        .where(UserBadge.user_id == user.id)
-        .order_by(Badge.milestone)
-    ).scalars().all()
+        assert (
+            client.post(f"/complete_task/{task.id}", data={"date": "2026-03-01"}).status_code == 303
+        )
+    awards = (
+        db.session.execute(
+            db.select(Badge.milestone)
+            .join(UserBadge, UserBadge.badge_id == Badge.id)
+            .where(UserBadge.user_id == user.id)
+            .order_by(Badge.milestone)
+        )
+        .scalars()
+        .all()
+    )
     assert awards == [level for level in (3, 5, 10, 25, 100) if level <= milestone]
 
 
@@ -184,7 +195,12 @@ def test_badges_remain_earned_after_streak_reset_and_are_private(client, setup_s
     task = create_task(client, is_recurring="on", recurrence="daily")
     for day in (1, 2, 3):
         clock[0] = date(2026, 3, day)
-        assert client.post(f"/complete_task/{task.id}", data={"date": clock[0].isoformat()}).status_code == 303
+        assert (
+            client.post(
+                f"/complete_task/{task.id}", data={"date": clock[0].isoformat()}
+            ).status_code
+            == 303
+        )
     clock[0] = date(2026, 3, 5)
     client.get("/dashboard")
     assert user.streak_count == 0
@@ -192,18 +208,24 @@ def test_badges_remain_earned_after_streak_reset_and_are_private(client, setup_s
     assert "3-day streak" in page
     assert page.count(">Earned</span>") == 1
     assert page.count(">Locked</span>") == 4
-    assert db.session.scalar(
-        db.select(db.func.count()).select_from(UserBadge).where(UserBadge.user_id == user.id)
-    ) == 1
+    assert (
+        db.session.scalar(
+            db.select(db.func.count()).select_from(UserBadge).where(UserBadge.user_id == user.id)
+        )
+        == 1
+    )
 
     other = User(username="other", email="other@example.com")
     other.set_password("example-password-for-testing")
     db.session.add(other)
     db.session.commit()
     assert client.post("/logout").status_code == 302
-    assert client.post(
-        "/login", data={"email": other.email, "password": "example-password-for-testing"}
-    ).status_code == 302
+    assert (
+        client.post(
+            "/login", data={"email": other.email, "password": "example-password-for-testing"}
+        ).status_code
+        == 302
+    )
     other_page = client.get("/progress").get_data(as_text=True)
     assert ">Earned</span>" not in other_page
     assert other_page.count(">Locked</span>") == 5

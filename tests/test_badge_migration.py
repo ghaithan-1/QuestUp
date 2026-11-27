@@ -18,8 +18,18 @@ def test_badge_migration_backfills_current_streaks_and_preserves_awards(tmp_path
     with application.app_context():
         db.session.add_all(
             [
-                User(username="longstreak", email="long@example.com", password_hash="hash", streak_count=25),
-                User(username="shortstreak", email="short@example.com", password_hash="hash", streak_count=2),
+                User(
+                    username="longstreak",
+                    email="long@example.com",
+                    password_hash="hash",
+                    streak_count=25,
+                ),
+                User(
+                    username="shortstreak",
+                    email="short@example.com",
+                    password_hash="hash",
+                    streak_count=2,
+                ),
             ]
         )
         db.session.commit()
@@ -33,7 +43,12 @@ def test_badge_migration_backfills_current_streaks_and_preserves_awards(tmp_path
             .join(Badge, Badge.id == UserBadge.badge_id)
             .order_by(Badge.milestone)
         ).all()
-        assert awards == [("longstreak", 3), ("longstreak", 5), ("longstreak", 10), ("longstreak", 25)]
+        assert awards == [
+            ("longstreak", 3),
+            ("longstreak", 5),
+            ("longstreak", 10),
+            ("longstreak", 25),
+        ]
 
     result = runner.invoke(args=["db", "downgrade", "b7d2139f43a0"])
     assert result.exit_code == 0, result.output

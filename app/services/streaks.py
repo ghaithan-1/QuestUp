@@ -14,13 +14,17 @@ def local_today(user):
 
 
 def pending_tasks(user):
-    return db.session.execute(
-        db.select(Task).where(
-            Task.user_id == user.id,
-            Task.status == "pending",
-            Task.is_deleted.is_(False),
+    return (
+        db.session.execute(
+            db.select(Task).where(
+                Task.user_id == user.id,
+                Task.status == "pending",
+                Task.is_deleted.is_(False),
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
 
 def has_scheduled_task(tasks, day):

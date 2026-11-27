@@ -26,7 +26,9 @@ def get_streak_badges(user_id):
         .order_by(Badge.milestone)
     ).all()
     if {badge.code: badge.milestone for badge, _ in rows} != codes:
-        raise RuntimeError("Streak badge definitions are missing or invalid; run database migrations.")
+        raise RuntimeError(
+            "Streak badge definitions are missing or invalid; run database migrations."
+        )
     return rows
 
 
