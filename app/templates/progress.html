@@ -87,6 +87,32 @@
 
 </section>
 
+<section class="panel wide streak-badges-panel" aria-labelledby="streak-badges-heading">
+    <div class="section-heading">
+        <div>
+            <div class="eyebrow">YOUR ACHIEVEMENTS</div>
+            <h2 id="streak-badges-heading">Streak badges</h2>
+            <p class="rank-roadmap-description">
+                Complete quests to reach streak milestones. Earned badges are yours to keep.
+            </p>
+        </div>
+    </div>
+    <ul class="streak-badges">
+        {% for badge, award in streak_badges %}
+        <li class="streak-badge{% if award %} streak-badge-earned{% endif %}">
+            <div class="streak-badge-icon" aria-hidden="true">★</div>
+            <h3>{{ badge.name }}</h3>
+            <p>{{ badge.description }}</p>
+            {% if award %}
+            <span class="rank-status unlocked">Earned</span>
+            {% else %}
+            <span class="rank-status locked">Locked</span>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+
 
 <!-- RANK ROADMAP -->
 <section class="panel wide rank-roadmap-panel">

@@ -1,14 +1,18 @@
 from datetime import date
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from flask import Blueprint, abort, render_template, request
+from flask import Blueprint, abort, jsonify, render_template, request
 from flask_login import current_user, login_required
 
 from app.extensions import db
 from app.models import Task, TaskCompletion
 from app.routes.tasks import available_goals
 from app.scheduling import is_recurring_today
+from app.services import streaks
+from app.services.badges import get_streak_badges
 from app.services.progression import get_user_lifetime_xp
 from app.services.ranking import RANK_THRESHOLDS, calculate_rank
+from app.services.streaks import lock_and_advance
 
 bp = Blueprint("pages", __name__)
 
@@ -58,11 +62,11 @@ def index():
 @bp.get("/dashboard")
 @login_required
 def dashboard():
-    lifetime_xp = db.session.scalar(
-        db.select(db.func.coalesce(db.func.sum(TaskCompletion.points_awarded), 0)).where(
-            TaskCompletion.user_id == current_user.id
-        )
-    )
+    lock_and_advance(current_user._get_current_object())
+    db.session.commit()
+    streak_status = streaks.streak_status(current_user) if current_user.streak_timezone else None
+
+    lifetime_xp = get_user_lifetime_xp(current_user.id)
     rank_info = calculate_rank(lifetime_xp)
     goals = goal_summaries(available_goals())
     local_date = request.args.get("date")
@@ -74,6 +78,7 @@ def dashboard():
             lifetime_xp=lifetime_xp,
             rank_info=rank_info,
             goals=goals,
+            streak_status=streak_status,
         )
 
     try:
@@ -129,6 +134,32 @@ def dashboard():
         lifetime_xp=lifetime_xp,
         goals=goals,
         rank_info=rank_info,
+        streak_status=streak_status,
+    )
+
+
+@bp.post("/streak_timezone")
+@login_required
+def streak_timezone():
+    data = request.get_json(silent=True)
+    name = data.get("timezone") if isinstance(data, dict) else None
+    if not isinstance(name, str) or not name or len(name) > 64:
+        abort(400, description="A valid timezone is required.")
+    try:
+        ZoneInfo(name)
+    except (ValueError, ZoneInfoNotFoundError):
+        abort(400, description="A valid timezone is required.")
+
+    user = current_user._get_current_object()
+    lock_and_advance(user)
+    if user.streak_timezone is None:
+        user.streak_timezone = name
+        user.streak_date = streaks.local_today(user)
+    db.session.commit()
+    return jsonify(
+        timezone=user.streak_timezone,
+        count=user.streak_count,
+        status=streaks.streak_status(user),
     )
 
 
@@ -195,6 +226,7 @@ def progress():
         user=current_user,
         rank_info=rank_info,
         ranks=RANK_THRESHOLDS,
+        streak_badges=get_streak_badges(current_user.id),
     )
 
 

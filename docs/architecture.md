@@ -18,8 +18,15 @@ the tasks page lists only tasks owned by the current user.
 - Tasks are soft-deleted to preserve completion records and lifetime XP. Deleting a
   long-term task also soft-deletes its subtasks; deleted tasks are excluded from views
   and task actions.
+- User streak state stores the browser timezone detected when tracking starts, the
+  current local day, its completion flag, and the streak count. Before task mutations
+  or dashboard display, elapsed days are reconciled against the prior schedule.
+  Completed days keep their credit even if their tasks are subsequently deleted.
+  The initially detected timezone remains fixed if the user later travels.
 - Group has a creator, many GroupMember records, and GroupInvitation records.
-- Badge achievements attach through UserBadge.
+- Badge achievements attach through UserBadge. Reaching a streak milestone awards
+  its badge in the completion transaction; resetting a streak never removes an award.
+  The streak badge migration backfills milestones from each user's stored streak count.
 
 ## Security and correctness decisions
 
