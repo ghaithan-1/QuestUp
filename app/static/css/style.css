@@ -1141,6 +1141,62 @@ p {
     font-weight: 700;
 }
 
+.streak-badges-panel {
+    margin-bottom: 24px;
+    padding: 32px;
+}
+
+.streak-badges {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.streak-badge {
+    padding: 20px;
+    border: 1px solid #E7EAF0;
+    border-radius: 16px;
+    background: #F9FAFD;
+}
+
+.streak-badge-earned {
+    border-color: #B5A3F5;
+    background: #F5F1FF;
+}
+
+.streak-badge-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 14px;
+    border-radius: 14px;
+    background: #ECEEF3;
+    color: #8992A5;
+    font-size: 1.4rem;
+}
+
+.streak-badge-earned .streak-badge-icon {
+    background: #E9E1FF;
+    color: #7657DC;
+}
+
+.streak-badge h3 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+}
+
+.streak-badge p {
+    min-height: 3em;
+    margin: 0 0 14px;
+    color: #7B8499;
+    font-size: 0.85rem;
+}
+
 /* Rank Roadmap */
 
 .rank-roadmap-panel {
@@ -1293,6 +1349,7 @@ p {
 
 @media (max-width: 600px) {
     .progress-overview,
+    .streak-badges-panel,
     .rank-roadmap-panel {
         padding: 22px;
     }

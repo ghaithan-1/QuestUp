@@ -18,6 +18,12 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(255), nullable=False, unique=True, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), default=utc_now, nullable=False)
+    streak_timezone = db.Column(db.String(64), nullable=True)
+    streak_date = db.Column(db.Date, nullable=True)
+    streak_count = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    streak_completed_today = db.Column(
+        db.Boolean, nullable=False, default=False, server_default=db.false()
+    )
     tasks = db.relationship("Task", back_populates="owner", lazy="select")
 
     def set_password(self, password):

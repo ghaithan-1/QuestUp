@@ -25,8 +25,8 @@
     </article>
     <article class="panel stat">
         <span>Daily streak</span>
-        <strong>—</strong>
-        <small>Connects on Day 3</small>
+        <strong data-streak-count>{{ user.streak_count if user.streak_timezone else '—' }}</strong>
+        <small data-streak-hint>{% if user.streak_timezone %}{{ streak_status }} · {{ user.streak_timezone }}{% else %}Setting up streak tracking…{% endif %}</small>
     </article>
 </section>
 <section class="panel wide progression-panel">
