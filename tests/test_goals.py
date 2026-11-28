@@ -5,6 +5,8 @@ import pytest
 from app.extensions import db
 from app.models import Task, TaskCompletion, User
 
+pytestmark = pytest.mark.usefixtures("historical_task_creation")
+
 
 @pytest.fixture
 def owner(client):
@@ -244,11 +246,23 @@ def test_complete_subtask_from_dashboard_without_due_date(client, owner):
     assert b"<strong>10</strong>" in response.data
 
 
-def test_dashboard_subtask_action_rejects_standalone_and_recurring_tasks(client, owner):
-    goal = Task(user_id=owner.id, title="Goal", description="Details", task_type="long")
+def test_dashboard_completion_allows_standalone_but_rejects_recurring_tasks(client, owner):
+    goal = Task(
+        user_id=owner.id,
+        title="Goal",
+        description="Details",
+        task_type="long",
+    )
+
     db.session.add(goal)
     db.session.flush()
-    standalone = Task(user_id=owner.id, title="Standalone", description="Details")
+
+    standalone = Task(
+        user_id=owner.id,
+        title="Standalone",
+        description="Details",
+    )
+
     recurring = Task(
         user_id=owner.id,
         title="Habit",
@@ -256,14 +270,37 @@ def test_dashboard_subtask_action_rejects_standalone_and_recurring_tasks(client,
         parent_task_id=goal.id,
         recurrence="daily",
     )
+
     db.session.add_all([standalone, recurring])
     db.session.commit()
-    for task in (standalone, recurring):
-        response = client.post(
-            f"/complete_task/{task.id}", data={"date": "2026-02-28", "return_to": "dashboard"}
-        )
-        assert response.status_code == 400
-        assert task.status == "pending"
+
+    # Standalone one-time tasks can be completed without deadlines.
+    response = client.post(
+        f"/complete_task/{standalone.id}",
+        data={
+            "date": "2026-02-28",
+            "return_to": "dashboard",
+        },
+    )
+
+    assert response.status_code == 303
+
+    db.session.refresh(standalone)
+    assert standalone.status == "completed"
+
+    # Recurring tasks must still use their scheduled completion flow.
+    response = client.post(
+        f"/complete_task/{recurring.id}",
+        data={
+            "date": "2026-02-28",
+            "return_to": "dashboard",
+        },
+    )
+
+    assert response.status_code == 400
+
+    db.session.refresh(recurring)
+    assert recurring.status == "pending"
 
 
 def test_delete_goal_removes_all_subtasks_but_preserves_xp(client, owner):

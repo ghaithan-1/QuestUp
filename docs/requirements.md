@@ -8,13 +8,12 @@ UC09 view private group leaderboard.
 
 Phase I additional features: task deadlines, short/long-term classification, subtasks,
 daily/weekly/monthly recurrence, weighted scoring, ranks, streaks, badges, dashboard,
-private groups and invite codes, and daily/weekly/lifetime leaderboard windows.
+private groups and invite codes, and lifetime leaderboard window.
 
 Non-functional requirements: secure password handling, representative user-action responses
 within 2 seconds, at least 20 group members, and statistics updated after user actions.
 
-## Proposed rules (approve before implementation)
-
+## Confirmed Implementation Rules
 - Difficulty base points: low 10, medium 20, high 30 (from Phase I).
 - Priority bonus: low 0, medium 5, high 10 (proposed).
 - Rank minimums: Beginner 0, Apprentice 100, Achiever 600,
@@ -32,5 +31,6 @@ within 2 seconds, at least 20 group members, and statistics updated after user a
 - A one-time task is completed only once; recurring tasks have one completion per scheduled date.
 - A member may join a private group via code or an in-app invitation.
 - Email verification is deferred by explicit project decision (scope change).
-
-Foundation pages are previews only: real user interactions are planned for Days 2–5.
+- Active one-time tasks can be completed once regardless of their deadline.
+- Task completions cannot award XP for dates before task creation.
+- Group leaderboards use lifetime XP only.

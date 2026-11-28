@@ -7,7 +7,7 @@
     </div>
     <div class="actions task-actions">
         <span class="priority-badge priority-{{ task.priority }}">{{ task.priority | capitalize }} priority</span>
-        {% if task.parent_task_id and task.recurrence == 'none' %}
+        {% if task.recurrence == 'none' %}
         <form method="post" action="{{ url_for('tasks.complete_task', task_id=task.id) }}" data-subtask-completion>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="return_to" value="{{ subtask_return_to|default('tasks') }}">
