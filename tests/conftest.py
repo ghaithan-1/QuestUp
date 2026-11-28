@@ -33,6 +33,7 @@ def app(tmp_path):
         db.drop_all()
         db.engine.dispose()
 
+
 @pytest.fixture
 def client(app):
     return app.test_client()
