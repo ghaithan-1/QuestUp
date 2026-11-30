@@ -9,6 +9,8 @@ from app.models import Task, TaskCompletion, User
 from app.services.progression import get_user_lifetime_xp
 from app.services.ranking import calculate_rank
 
+pytestmark = pytest.mark.usefixtures("historical_task_creation")
+
 
 @pytest.fixture
 def ranking_user(client):

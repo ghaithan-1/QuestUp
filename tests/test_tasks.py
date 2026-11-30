@@ -6,6 +6,8 @@ from app.extensions import db
 from app.models import Task, TaskCompletion, User
 from app.services.scoring import calculate_task_points
 
+pytestmark = pytest.mark.usefixtures("historical_task_creation")
+
 
 @pytest.fixture
 def task_owner(client):

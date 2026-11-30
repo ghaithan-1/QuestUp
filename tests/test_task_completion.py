@@ -1,10 +1,12 @@
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.models import Task, TaskCompletion, User
+
+pytestmark = pytest.mark.usefixtures("historical_task_creation")
 
 
 @pytest.fixture
@@ -25,6 +27,7 @@ def test_complete_one_time_task_is_persistent_and_idempotent(client, owner):
         title="One-time quest",
         description="Details",
         deadline=datetime(2026, 2, 28),
+        created_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
     )
     db.session.add(task)
     db.session.commit()

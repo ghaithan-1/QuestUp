@@ -6,6 +6,8 @@ from app.extensions import db
 from app.models import Badge, Task, TaskCompletion, User, UserBadge
 from app.services import streaks
 
+pytestmark = pytest.mark.usefixtures("historical_task_creation")
+
 
 @pytest.fixture
 def setup_streak(client, monkeypatch):

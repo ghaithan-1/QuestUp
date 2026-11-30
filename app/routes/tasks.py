@@ -1,4 +1,5 @@
 from datetime import datetime, time, timezone
+from zoneinfo import ZoneInfo
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
@@ -184,11 +185,24 @@ def complete_task(task_id):
 
     if today > current_day:
         abort(400, description="Tasks cannot be completed for future dates.")
+    created_at = task.created_at
+
+    if created_at.tzinfo is None:
+        created_at = created_at.replace(tzinfo=timezone.utc)
+
+    if user.streak_timezone:
+        task_creation_date = created_at.astimezone(ZoneInfo(user.streak_timezone)).date()
+    else:
+        task_creation_date = created_at.astimezone(timezone.utc).date()
+
+    if today < task_creation_date:
+        abort(400, description="Tasks cannot be completed before their creation date.")
 
     return_to = request.form.get("return_to")
-    from_subtasks = return_to in {"tasks", "dashboard"}
-    if from_subtasks and (task.parent_task_id is None or task.recurrence != "none"):
-        abort(400, description="Only one-time subtasks can be completed from the goal list.")
+    from_task_list = return_to in {"tasks", "dashboard"}
+
+    if from_task_list and task.recurrence != "none":
+        abort(400, description="Recurring tasks must be completed from the dashboard.")
     destination = (
         url_for("pages.tasks")
         if return_to == "tasks"
@@ -201,7 +215,7 @@ def complete_task(task_id):
     if recurring:
         if not is_recurring_today(task, today):
             abort(400, description="This recurring task is not scheduled for that date.")
-    elif not from_subtasks and (task.deadline is None or task.deadline.date() != today):
+    elif not from_task_list and (task.deadline is None or task.deadline.date() != today):
         abort(400, description="This task is not due on that date.")
 
     # Lock the pending task so stopping a recurring subtask cannot race its completion.
